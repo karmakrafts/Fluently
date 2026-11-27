@@ -2,22 +2,19 @@
 
 java = "17"
 
-androidGradle = "8.12.3" # https://developer.android.com/reference/tools/gradle-api
-androidCompileSDK = "36"
-androidMinimalSDK = "28"
+androidGradle = "9.5.3" # https://developer.android.com/reference/tools/gradle-api
 
 fluently = "1.4.0"
-kotlin = "2.2.20"
-kotlinx-coroutines = "1.10.2" # https://github.com/Kotlin/kotlinx.coroutines/releases
-kotlinx-io = "0.8.0" # https://github.com/Kotlin/kotlinx-io/releases
-kotlinx-serialization = "1.9.0" # https://github.com/Kotlin/kotlinx.serialization/releases
-dokka = "2.1.0-Beta" # https://github.com/Kotlin/dokka/releases
-karmaConventions = "1.7.1" # https://github.com/karmakrafts/karma-conventions/tags
-gradleNexus = "2.0.0" # https://github.com/gradle-nexus/publish-plugin/releases
-antlrKotlin = "1.0.8" # https://search.maven.org/artifact/com.strumenta/antlr-kotlin-runtime
-annotations = "26.0.2-1" # https://github.com/JetBrains/java-annotations/releases
-kotest = "6.0.3"
-kotlinPoet = "2.2.0" # https://github.com/square/kotlinpoet/releases
+kotlin = "2.5.0-RC2"
+kotlinx-coroutines = "1.11.0" # https://github.com/Kotlin/kotlinx.coroutines/releases
+kotlinx-io = "0.9.3" # https://github.com/Kotlin/kotlinx-io/releases
+kotlinx-serialization = "1.13.0" # https://github.com/Kotlin/kotlinx.serialization/releases
+dokka = "2.3.0" # https://github.com/Kotlin/dokka/releases
+karmaConventions = "1.23.0.329-SNAPSHOT" # https://github.com/karmakrafts/karma-conventions/tags
+antlrKotlin = "1.0.14" # https://search.maven.org/artifact/com.strumenta/antlr-kotlin-runtime
+annotations = "26.1.0" # https://github.com/JetBrains/java-annotations/releases
+kotest = "6.2.7"
+kotlinPoet = "2.4.0" # https://github.com/square/kotlinpoet/releases
 
 [libraries]
 
@@ -34,12 +31,11 @@ kotlinPoet = { module = "com.squareup:kotlinpoet", version.ref = "kotlinPoet" }
 
 [plugins]
 
-android-library = { id = "com.android.library", version.ref = "androidGradle" }
+android-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "androidGradle" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-kapt = { id = "org.jetbrains.kotlin.kapt", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
-gradleNexus = { id = "io.github.gradle-nexus.publish-plugin", version.ref = "gradleNexus" }
 karmaConventions = { id = "dev.karmakrafts.conventions.karma-conventions", version.ref = "karmaConventions" }
 antlrKotlin = { id = "com.strumenta.antlr-kotlin", version.ref = "antlrKotlin" }

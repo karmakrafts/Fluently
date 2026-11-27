@@ -16,13 +16,24 @@
 
 import com.strumenta.antlrkotlin.gradle.AntlrKotlinTask
 import dev.karmakrafts.conventions.configureJava
+import dev.karmakrafts.conventions.dokka.configureDokka
+import dev.karmakrafts.conventions.dokka.withKotlin
+import dev.karmakrafts.conventions.kotlin.defaultCompilerOptions
+import dev.karmakrafts.conventions.kotlin.withAndroidLibrary
+import dev.karmakrafts.conventions.kotlin.withBrowser
+import dev.karmakrafts.conventions.kotlin.withDefaultDeviceTests
+import dev.karmakrafts.conventions.kotlin.withDefaultHostTests
+import dev.karmakrafts.conventions.kotlin.withJvm
+import dev.karmakrafts.conventions.kotlin.withLinuxArm64StandaloneTests
+import dev.karmakrafts.conventions.kotlin.withNative
+import dev.karmakrafts.conventions.kotlin.withNodeJs
+import dev.karmakrafts.conventions.kotlin.withWasmWasi
+import dev.karmakrafts.conventions.kotlin.withWasmtime
+import dev.karmakrafts.conventions.kotlin.withWeb
 import dev.karmakrafts.conventions.setProjectInfo
-import org.gradle.jvm.tasks.Jar as JvmJar
-import org.gradle.kotlin.dsl.register
-import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
-import java.time.ZonedDateTime
+import org.gradle.jvm.tasks.Jar as JvmJar
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -35,36 +46,36 @@ plugins {
 
 configureJava(libs.versions.java)
 
+configureDokka {
+    withKotlin()
+}
+
 @OptIn(ExperimentalWasmDsl::class) //
 kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+    explicitApi()
+    defaultCompilerOptions()
     withSourcesJar()
-    jvm()
-    mingwX64()
-    linuxX64()
-    linuxArm64()
-    macosX64()
-    macosArm64()
-    androidTarget {
-        publishLibraryVariants("release", "debug")
+    withAndroidLibrary("$group.frontend") {
+        withDefaultHostTests()
+        withDefaultDeviceTests()
     }
-    androidNativeX64()
-    androidNativeArm64()
-    androidNativeArm32()
-    iosX64()
-    iosArm64()
-    iosSimulatorArm64()
-    watchosX64()
-    watchosArm32()
-    watchosArm64()
-    watchosSimulatorArm64()
-    tvosX64()
-    tvosArm64()
-    tvosSimulatorArm64()
-    js {
-        browser()
+    withNative()
+    withLinuxArm64StandaloneTests()
+    withJvm()
+    withWeb {
+        compilerOptions {
+            target = "es2020"
+        }
+        useEsModules()
+        withBrowser()
+        withNodeJs()
     }
-    wasmJs {
-        browser()
+    withWasmWasi {
+        @OptIn(ExperimentalWasmDsl::class) //
+        withWasmtime()
     }
     applyDefaultHierarchyTemplate()
     sourceSets {
@@ -83,17 +94,10 @@ kotlin {
     }
 }
 
-android {
-    namespace = "$group.${rootProject.name}"
-    compileSdk = libs.versions.androidCompileSDK.get().toInt()
-    defaultConfig {
-        minSdk = libs.versions.androidMinimalSDK.get().toInt()
-    }
-}
-
 tasks {
-    val generateKotlinGrammarSource by register<AntlrKotlinTask>("generateKotlinGrammarSource") {
+    val generateKotlinGrammarSource = register<AntlrKotlinTask>("generateKotlinGrammarSource") {
         group = "antlr"
+        description = "Generate the Kotlin source code for the Fluently language frontend"
         dependsOn("cleanGenerateKotlinGrammarSource")
         source = fileTree(layout.projectDirectory.dir("src/main/antlr")) {
             include("*.g4")
@@ -113,35 +117,10 @@ tasks {
     }
 }
 
-dokka {
-    moduleName = project.name
-    pluginsConfiguration {
-        html {
-            footerMessage = "(c) ${ZonedDateTime.now().year} Karma Krafts & associates"
-        }
-    }
-}
-
-val dokkaJar by tasks.registering(Jar::class) {
-    dependsOn(tasks.dokkaGeneratePublicationHtml)
-    from(tasks.dokkaGeneratePublicationHtml.flatMap { it.outputDirectory })
-    archiveClassifier.set("javadoc")
-}
-
-tasks {
-    System.getProperty("publishDocs.root")?.let { docsDir ->
-        register("publishDocs", Copy::class) {
-            dependsOn(dokkaJar)
-            mustRunAfter(dokkaJar)
-            from(zipTree(dokkaJar.get().outputs.files.first()))
-            into("$docsDir/${project.name}")
-        }
-    }
-}
-
 publishing {
-    publications.withType<MavenPublication> {
-        artifact(dokkaJar)
-    }
-    setProjectInfo("Fluently Frontend", "Lexer and parser frontend for the Fluently localization system")
+    setProjectInfo(
+        name = "Fluently Frontend",
+        description = "Lexer and parser frontend for the Fluently localization system",
+        url = "https://git.karmakrafts.dev/kk/fluently"
+    )
 }
