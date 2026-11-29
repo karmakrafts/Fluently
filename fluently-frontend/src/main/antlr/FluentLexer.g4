@@ -28,10 +28,10 @@ lexer grammar FluentLexer;
 
 // ---------- Custom functions for contextful tokenization
 @members {
-    fun isTabOrSpace(code: Int): Boolean = code == ' '.code || code == '\t'.code
-    fun isContinuation(): Boolean = !isTabOrSpace(_input.LA(2))
+    public fun isTabOrSpace(code: Int): Boolean = code == ' '.code || code == '\t'.code
+    public fun isContinuation(): Boolean = !isTabOrSpace(_input.LA(2))
 
-    fun nextAfterWhitespace(): Int {
+    public fun nextAfterWhitespace(): Int {
         var laIndex = 2 // Start at char that follows after current match target
         var code = _input.LA(laIndex)
         while(isTabOrSpace(code)) {
@@ -40,13 +40,13 @@ lexer grammar FluentLexer;
         return code
     }
 
-    fun selectorFollows(): Boolean {
+    public fun selectorFollows(): Boolean {
         val code = nextAfterWhitespace()
         return code == '*'.code || code == '['.code // Match *[ and [
     }
 
-    fun placeableEndFollows(): Boolean = nextAfterWhitespace() == '}'.code
-    fun attributeFollows(): Boolean = nextAfterWhitespace() == '.'.code
+    public fun placeableEndFollows(): Boolean = nextAfterWhitespace() == '}'.code
+    public fun attributeFollows(): Boolean = nextAfterWhitespace() == '.'.code
 }
 
 // ---------- Default mode for handling root entries in the file
