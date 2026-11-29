@@ -41,32 +41,26 @@ import kotlin.coroutines.CoroutineContext
 /**
  * Manages reactive localization loading and formatting.
  *
- * This class bridges a dynamic [LocalizationBundle] (which may change over time)
- * with reactive consumers using Kotlin Flows. It:
- * - Tracks available locales and the current locale.
- * - Loads the default and selected locale files on demand using [resourceProvider].
- * - Exposes formatting helpers that emit updated strings whenever inputs change
- *   (bundle, locale, or evaluation context).
+ * Loads default and selected locale files eagerly and exposes cold formatting flows that
+ * combine the latest files with a reactive evaluation context. Missing messages or attributes
+ * fall back to the default file; evaluation errors are not treated as missing values.
  *
- * Typical usage:
- * - Provide a [bundle] as a Flow if your bundle can change at runtime (e.g. hot reload),
- *   or use the secondary constructor with a static bundle.
- * - Provide [resourceProvider] to open localization resource streams by path.
- * - Provide a [coroutineContext] used to back internal StateFlows and coroutines.
- * - Optionally provide [globalContextInit] to pre-populate the evaluation context shared
- *   by all formatting operations (e.g. global functions or variables).
+ * Each internal pipeline collects [bundle] separately, so a cold bundle flow may run several
+ * times. Prefer a shared or state flow when bundle production has side effects. Loading uses
+ * latest-value semantics: newer inputs cancel obsolete loads. Loading failures propagate to
+ * the internal scope rather than being emitted as values by the public state flows.
  *
- * Threading/flow semantics:
- * - Internally, a [CoroutineScope] is created from [coroutineContext].
- * - All public StateFlows are hot and start eagerly.
- * - [isLoading] is true while the selected locale has not yet been loaded and
- *   [LocalizationFile.empty] is being used.
+ * The internal [CoroutineScope] uses [coroutineContext]. Supply a lifecycle-owned job to cancel
+ * its work when no longer needed; the manager has no close operation. Formatting flows are
+ * collected in their caller's context and emit only after all reactive variables have values.
  *
- * @property bundle A flow of localization bundles. Use [flowOf] for a static bundle.
- * @property resourceProvider Provides a Source for a given resource path found in the bundle.
- * @property coroutineContext Coroutine context used for internal scope and state management.
- * @property globalContextInit Initializes a global evaluation context shared by all formatting operations.
- *  This is invoked whenever a localization file is loaded.
+ * @property bundle Bundle updates, or [flowOf] for a static bundle.
+ * @property resourceProvider Opens a source for an entry's resource path. The bundle loader closes
+ * each returned source after parsing, including on failure.
+ * @property coroutineContext Context for eager loading and state sharing, not formatting collectors.
+ * @property globalContextInit File-wide function and variable initializer, retained by each loaded
+ * file. It runs when the file's default evaluation context is created; bundle-wide and locale
+ * defaults override its variables. Explicit formatting contexts can override those defaults.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 public class LocalizationManager( // @formatter:off
@@ -75,12 +69,16 @@ public class LocalizationManager( // @formatter:off
     public val coroutineContext: CoroutineContext,
     public val globalContextInit: EvaluationContextSpec = {}
 ) { // @formatter:on
-    /** Companion for extension injection. */
-    public companion object; // For injecting extensions
+    public companion object;
 
     /**
      * Creates a manager with a static [bundle].
-     * For ABI compatibility with 1.3.X and earlier.
+     * Retained for ABI compatibility with 1.3.X and earlier.
+     *
+     * @param bundle Bundle to load throughout this manager's lifetime.
+     * @param resourceProvider Opens locale resources, which the bundle loader closes after parsing.
+     * @param coroutineContext Context for the manager's internal scope and eager state flows.
+     * @param globalContextInit File-wide initializer applied before bundle and locale defaults.
      */
     public constructor(
         bundle: LocalizationBundle,
@@ -95,8 +93,8 @@ public class LocalizationManager( // @formatter:off
     private val reloadVersion: MutableStateFlow<Long> = MutableStateFlow(0L)
 
     /**
-     * All locale codes available in the current [bundle].
-     * Emits a new set when the bundle changes.
+     * Primary locale codes in the latest [bundle], excluding aliases.
+     * Eagerly shared with an initial empty set; equal sets are conflated.
      */
     public val locales: StateFlow<Set<String>> = bundle.mapLatest { bundle ->
         bundle.locales
@@ -104,7 +102,8 @@ public class LocalizationManager( // @formatter:off
 
     /**
      * Localizations loaded for the bundle's default locale.
-     * This is used as a fallback when a message is missing in the current locale.
+     * Eagerly shared, initially [LocalizationFile.empty], and reloaded on bundle updates or [reload].
+     * Retains the previous file while loading. Formatting uses this file for missing-value fallback.
      */
     public val defaultLocalizations: StateFlow<LocalizationFile> = combine(bundle, reloadVersion) { bundle, _ ->
         bundle
@@ -113,8 +112,10 @@ public class LocalizationManager( // @formatter:off
     }.stateIn(coroutineScope, SharingStarted.Eagerly, LocalizationFile.empty)
 
     /**
-     * The currently selected locale. If not set explicitly, it will initialize
-     * to the bundle's default locale the first time it becomes available.
+     * Requested locale code or alias, initially `null`.
+     * On each distinct bundle default-locale emission, a `null` value is initialized to that default.
+     * A non-null selection is retained across bundle changes. Setting `null` does not itself reset
+     * the selection to the default or clear the currently loaded file.
      */
     public val locale: MutableStateFlow<String?> = MutableStateFlow<String?>(null).apply {
         coroutineScope.launch { // @formatter:off
@@ -128,8 +129,11 @@ public class LocalizationManager( // @formatter:off
     }
 
     /**
-     * Localizations loaded for the [locale] currently selected.
-     * Falls back to [LocalizationFile.empty] until the data is loaded.
+     * Eagerly shared localizations for [locale], initially [LocalizationFile.empty].
+     * Uses [defaultLocalizations] directly when the requested code equals the bundle default;
+     * otherwise resolves the code or alias through the bundle, falling back to its default locale.
+     * Reloads on bundle, non-null locale, default-file, or [reload] updates and retains the previous
+     * file while loading. Obsolete loads are cancelled when newer inputs arrive.
      */
     public val currentLocalizations: StateFlow<LocalizationFile> =
         combine(bundle, locale.filterNotNull(), defaultLocalizations, reloadVersion) { bundle, locale, default, _ ->
@@ -139,14 +143,23 @@ public class LocalizationManager( // @formatter:off
             bundle.loadLocaleSuspend(locale, resourceProvider, globalContextInit)
         }.stateIn(coroutineScope, SharingStarted.Eagerly, LocalizationFile.empty)
 
-    /** True while [currentLocalizations] has not finished loading. */
+    /**
+     * Whether [currentLocalizations] is the shared [LocalizationFile.empty] sentinel; initially true.
+     * This is not an in-flight-load indicator: reloads retain the previous file and do not reset it.
+     */
     public val isLoading: StateFlow<Boolean> = currentLocalizations.mapLatest { file ->
         file === LocalizationFile.empty
     }.stateIn(coroutineScope, SharingStarted.Eagerly, true)
 
     /**
      * Formats a message by name with the supplied reactive [context].
-     * Returns null if the message is not found in both current and default localizations.
+     *
+     * @param name Message identifier.
+     * @param context Reactive evaluation inputs. Its functions and variables override file-wide
+     * defaults; references resolve in the file being formatted, not in the context's file.
+     * @return A cold flow of current-file values, falling back to the default file, or `null` if
+     * neither contains a message value. Recomputes on file or context updates without suppressing
+     * duplicate results. Evaluation failures propagate to the collector.
      */
     public fun formatOrNull( // @formatter:off
         name: String,
@@ -159,8 +172,11 @@ public class LocalizationManager( // @formatter:off
     }
 
     /**
-     * Formats a message by name with a lazily built reactive context.
-     * [contextInit] is invoked each time a localization file is used to build the context.
+     * Formats a message using a context backed by [currentLocalizations].
+     *
+     * @param name Message identifier.
+     * @param contextInit Configures a new builder once, immediately when this method is called.
+     * @return A cold flow with the fallback, missing-value, and error semantics of [formatOrNull].
      */
     public inline fun formatOrNull( // @formatter:off
         name: String,
@@ -171,7 +187,14 @@ public class LocalizationManager( // @formatter:off
 
     /**
      * Formats a message attribute by [name] and [attribName] with the supplied reactive [context].
-     * Returns null if the attribute is not found in both current and default localizations.
+     *
+     * @param name Message identifier.
+     * @param attribName Attribute identifier.
+     * @param context Reactive evaluation inputs. Its functions and variables override file-wide
+     * defaults; references resolve in the file being formatted, not in the context's file.
+     * @return A cold flow of current-file attribute values, falling back to the default file, or
+     * `null` if neither contains the attribute. Recomputes on file or context updates without
+     * suppressing duplicate results. Evaluation failures propagate to the collector.
      */
     public fun formatOrNull( // @formatter:off
         name: String,
@@ -185,8 +208,12 @@ public class LocalizationManager( // @formatter:off
     }
 
     /**
-     * Formats a message attribute with a lazily built reactive context.
-     * [contextInit] is invoked each time a localization file is used to build the context.
+     * Formats a message attribute using a context backed by [currentLocalizations].
+     *
+     * @param name Message identifier.
+     * @param attribName Attribute identifier.
+     * @param contextInit Configures a new builder once, immediately when this method is called.
+     * @return A cold flow with the fallback, missing-value, and error semantics of [formatOrNull].
      */
     public inline fun formatOrNull( // @formatter:off
         name: String,
@@ -196,43 +223,68 @@ public class LocalizationManager( // @formatter:off
         return formatOrNull(name, attribName, reactiveEvaluationContext(currentLocalizations, contextInit))
     }
 
-    /** Like [formatOrNull] but substitutes with "<name>" if missing. */
+    /**
+     * Formats a message as in [formatOrNull], emitting `<name>` instead of `null` when missing.
+     * @param name Message identifier.
+     * @param context Reactive evaluation inputs.
+     * @return A cold flow of formatted values or missing-message placeholders.
+     */
     public fun format(name: String, context: ReactiveEvaluationContext): Flow<String> = formatOrNull(name, context)
         .mapLatest { text -> text ?: "<$name>" }
 
-    /** Like [formatOrNull] but substitutes with "<name>" if missing. */
+    /**
+     * Formats a message using [currentLocalizations] for the reactive context's file.
+     * @param name Message identifier.
+     * @param contextInit Configures a new builder once, immediately when this method is called.
+     * @return A cold flow with default-file fallback and `<name>` for missing messages.
+     * Evaluation failures propagate to the collector.
+     */
     public fun format(name: String, contextInit: ReactiveEvaluationContextSpec = {}): Flow<String> =
         formatOrNull(name, contextInit).mapLatest { text -> text ?: "<$name>" }
 
-    /** Like [formatOrNull] for attributes but substitutes with "<name.attribName>" if missing. */
+    /**
+     * Formats an attribute as in [formatOrNull], emitting `<name.attribName>` when missing.
+     * @param name Message identifier.
+     * @param attribName Attribute identifier.
+     * @param context Reactive evaluation inputs.
+     * @return A cold flow of formatted values or missing-attribute placeholders.
+     */
     public fun format(name: String, attribName: String, context: ReactiveEvaluationContext): Flow<String> = formatOrNull(name, attribName, context)
         .mapLatest { text -> text ?: "<$name.$attribName>" }
 
-    /** Like [formatOrNull] for attributes but substitutes with "<name.attribName>" if missing. */
+    /**
+     * Formats an attribute using [currentLocalizations] for the reactive context's file.
+     * @param name Message identifier.
+     * @param attribName Attribute identifier.
+     * @param contextInit Configures a new builder once, immediately when this method is called.
+     * @return A cold flow with default-file fallback and `<name.attribName>` for missing attributes.
+     * Evaluation failures propagate to the collector.
+     */
     public fun format(name: String, attribName: String, contextInit: ReactiveEvaluationContextSpec = {}): Flow<String> =
         formatOrNull(name, attribName, contextInit).mapLatest { text -> text ?: "<$name.$attribName>" }
 
     /**
      * Returns an accessor that formats message values by name.
      *
-     * The produced [Accessor] accepts a message identifier and returns the formatted string,
-     * applying this file's [globalContextInit].
+     * @param context Reactive evaluation inputs reused by every access.
+     * @return An accessor mapping each message identifier to a new [format] flow, without collecting it.
      */
     public fun formatting(context: ReactiveEvaluationContext): Accessor<Flow<String>> = Accessor { format(it, context) }
 
     /**
      * Returns an accessor that formats message values by name.
      *
-     * The produced [Accessor] accepts a message identifier and returns the formatted string,
-     * applying this file's [globalContextInit].
+     * @param contextInit Configures a new reactive context on each accessor lookup.
+     * @return An accessor mapping each message identifier to a new [format] flow, without collecting it.
      */
     public fun formatting(contextInit: ReactiveEvaluationContextSpec = {}): Accessor<Flow<String>> = Accessor { format(it, contextInit) }
 
     /**
      * Returns an accessor for attributes of the given [entryName].
      *
-     * The resulting [Accessor] accepts an attribute name and returns the formatted value for
-     * the attribute of the specified message, applying this file's [globalContextInit].
+     * @param entryName Message whose attributes are accessed.
+     * @param context Reactive evaluation inputs reused by every access.
+     * @return An accessor mapping each attribute identifier to a new [format] flow, without collecting it.
      */
     public fun formatting(entryName: String, context: ReactiveEvaluationContext): Accessor<Flow<String>> = Accessor { attribName ->
         format(entryName, attribName, context)
@@ -241,14 +293,19 @@ public class LocalizationManager( // @formatter:off
     /**
      * Returns an accessor for attributes of the given [entryName].
      *
-     * The resulting [Accessor] accepts an attribute name and returns the formatted value for
-     * the attribute of the specified message, applying this file's [globalContextInit].
+     * @param entryName Message whose attributes are accessed.
+     * @param contextInit Configures a new reactive context on each accessor lookup.
+     * @return An accessor mapping each attribute identifier to a new [format] flow, without collecting it.
      */
     public fun formatting(entryName: String, contextInit: ReactiveEvaluationContextSpec = {}): Accessor<Flow<String>> =
         Accessor { attribName ->
             format(entryName, attribName, contextInit)
         }
 
-    /** Reloads the default and currently selected locale resources. */
+    /**
+     * Requests asynchronous reloads of the default and currently selected locale resources.
+     * Returns without waiting for loading; rapid requests may be conflated. Existing files remain
+     * available until replaced, and [isLoading] is not reset. No resources load before a bundle is emitted.
+     */
     public fun reload(): Unit = reloadVersion.update { it + 1 }
 }

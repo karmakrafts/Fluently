@@ -35,8 +35,7 @@ class CachedLocalizationScopeTest {
     private fun TestScope.manager(): LocalizationManager = LocalizationManager(
         LocalizationBundle.fromJsonString(
             """{"default_locale":"en","entries":{"en":{"display_name":"English","path":"en.ftl"},"de":{"display_name":"German","path":"de.ftl"}}}"""
-        ),
-        { path ->
+        ), { path ->
             Buffer().apply {
                 val prefix = if (path == "en.ftl") "Hello" else "Hallo"
                 writeString("message = $prefix, { \$name }!\n    .label = Label { \$name }\nother = Other { \$name }\ncounted = { COUNT() }")
@@ -51,8 +50,10 @@ class CachedLocalizationScopeTest {
         val scope = CachedLocalizationScope(manager, backgroundScope)
         val firstName = MutableStateFlow("Ada")
         val secondName = MutableStateFlow("Ada")
-        val first = scope.format("message", contextInit = { variable("name", string(firstName)) }).stateIn(backgroundScope)
-        val second = scope.format("message", contextInit = { variable("name", string(secondName)) }).stateIn(backgroundScope)
+        val first =
+            scope.format("message", contextInit = { variable("name", string(firstName)) }).stateIn(backgroundScope)
+        val second =
+            scope.format("message", contextInit = { variable("name", string(secondName)) }).stateIn(backgroundScope)
         assertEquals("Hello, Ada!", first.value)
         assertEquals("Hello, Ada!", second.value)
         firstName.value = "Bob"
@@ -74,8 +75,10 @@ class CachedLocalizationScopeTest {
         runCurrent()
         val scope = CachedLocalizationScope(manager, backgroundScope)
         val name = MutableStateFlow("Ada")
-        val first = scope.format("message", "label", contextInit = { variable("name", string(name)) }).stateIn(backgroundScope)
-        val second = scope.format("message", "label", contextInit = { variable("name", string("Ada")) }).stateIn(backgroundScope)
+        val first =
+            scope.format("message", "label", contextInit = { variable("name", string(name)) }).stateIn(backgroundScope)
+        val second =
+            scope.format("message", "label", contextInit = { variable("name", string("Ada")) }).stateIn(backgroundScope)
         name.value = "Bob"
         runCurrent()
         assertEquals("Label Bob", first.value)

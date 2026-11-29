@@ -26,21 +26,15 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 
 /**
- * Reactive wrapper for building EvaluationContext instances as a Flow.
+ * Reactive inputs for producing [EvaluationContext] snapshots through [asContextFlow].
  *
- * This type models a context whose constituents can change over time and thus exposes
- * a Flow<EvaluationContext> via [asContextFlow]. When any of the inputs emit a new value,
- * a new EvaluationContext is produced that reflects the latest state.
+ * Construction does not collect any flows. The constructor retains the supplied maps and flows
+ * without defensive copies; use [ReactiveEvaluationContextBuilder] to snapshot builder registrations.
+ * Changes must be emitted by the inputs to trigger new evaluation contexts.
  *
- * Typical usage is to bind the [file] and [variables] to reactive data sources (e.g. UI
- * state or preference flows) so that message evaluation automatically reacts to changes.
- *
- * @property file A flow of the current LocalizationFile that supplies messages and terms.
- *                Each emission triggers recomputation of the resulting EvaluationContext.
- * @property functions A static map of available functions by name to be included in each context.
- * @property variables Reactive variables available to expressions, provided as a map from name
- *                     to a Flow of Expr values. All variable flows are combined so that any
- *                     emission from any variable recomputes the context with the latest values.
+ * @property file Flow of localization files used to resolve messages and terms.
+ * @property functions Functions indexed by lookup name, copied into each emitted context.
+ * @property variables Expression flows indexed by variable name, combined using their latest values.
  */
 public data class ReactiveEvaluationContext( // @formatter:off
     public val file: Flow<LocalizationFile>,
@@ -48,18 +42,29 @@ public data class ReactiveEvaluationContext( // @formatter:off
     public val variables: Map<String, Flow<Expr>>
 ) { // @formatter:on
     /**
-     * Produces a Flow of immutable EvaluationContext snapshots based on the latest inputs.
+     * Produces a cold flow of contexts containing the latest file and variable expressions.
      *
-     * Behavior:
-     * - When there are no [variables], the result simply maps [file] to an EvaluationContext.
-     * - Otherwise it combines all variable flows; any variable emission recomputes the context.
-     * - The [functions] map is reused for every context emission.
+     * Each collection collects [file] and all registered variable flows. No context is emitted
+     * until the file and every variable have emitted at least once. With no variables, an empty
+     * variable map is supplied immediately, so only the first file emission is required.
+     * Thereafter, [combine] uses the latest values when inputs change; this is not a zip and
+     * does not guarantee a separate context for every intermediate upstream emission.
+     * An input that never emits prevents context emission. Upstream failures and cancellation
+     * propagate through the returned flow; no sharing, caching, or recovery is added.
+     *
+     * Variable names and flow references are captured when this method is called. Each emitted
+     * context copies the current [functions] and combined variable mappings and has a fresh parent
+     * stack. These are shallow snapshots: files, functions, and expressions are not cloned, and
+     * [EvaluationContext.parentStack] remains mutable. Expressions are not evaluated here.
+     *
+     * @return A flow that assembles contexts when collected, without collecting anything immediately.
      */
     public fun asContextFlow(): Flow<EvaluationContext> {
         val variableValues = variables.values.toList()
         val variableFlow = if (variableValues.isEmpty()) {
             flowOf(emptyMap<String, Expr>())
-        } else {
+        }
+        else {
             val variableNames = variables.keys.toList()
             combine(variableValues) { values ->
                 variableNames.mapIndexed { index, name -> name to values[index] }.toMap()
@@ -80,6 +85,11 @@ public data class ReactiveEvaluationContext( // @formatter:off
      * - uses this [file],
      * - merges [functions] with [other]'s functions (values from [other] override on key collision),
      * - merges [variables] with [other]'s variables (values from [other] override on key collision),
+     *
+     * No flows are collected or combined by this operation; merging is by registration name.
+     *
+     * @param other Context supplying overriding registrations; its file flow is ignored.
+     * @return A context with merged maps and this context's file flow.
      */
     public operator fun plus(other: ReactiveEvaluationContext): ReactiveEvaluationContext {
         return copy( // @formatter:off
@@ -91,6 +101,9 @@ public data class ReactiveEvaluationContext( // @formatter:off
     /**
      * Creates a new context with [functions] overlaid on top of the current set.
      * If a function with the same name exists, the provided one takes precedence.
+     *
+     * @param functions Functions to add or replace by name.
+     * @return A context with merged functions and all other properties unchanged.
      */
     public fun overlayFunctions(functions: Map<String, Function>): ReactiveEvaluationContext {
         return copy(functions = this.functions + functions)
@@ -99,6 +112,10 @@ public data class ReactiveEvaluationContext( // @formatter:off
     /**
      * Creates a new context with [variables] overlaid on top of the current set.
      * If a variable with the same name exists, the provided one takes precedence.
+     * No flows are collected by this operation.
+     *
+     * @param variables Expression flows to add or replace by name.
+     * @return A context with merged variable registrations and all other properties unchanged.
      */
     public fun overlayVariables(variables: Map<String, Flow<Expr>>): ReactiveEvaluationContext {
         return copy(variables = this.variables + variables)

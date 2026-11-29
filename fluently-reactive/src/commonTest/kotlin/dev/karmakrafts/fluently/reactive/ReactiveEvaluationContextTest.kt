@@ -28,7 +28,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
@@ -45,7 +44,8 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReactiveEvaluationContextTest {
     private enum class Choice {
-        FIRST, SECOND_CHOICE
+        FIRST,
+        SECOND_CHOICE
     }
 
     private fun string(value: String): Expr = DefaultExprScope.string(value)
@@ -333,7 +333,10 @@ class ReactiveEvaluationContextTest {
 
     @Test
     fun `Convert string flows including empty and Unicode values`() = runTest {
-        assertConversions(listOf("first", "", "世界\nvalue"), listOf(string("first"), string(""), string("世界\nvalue"))) {
+        assertConversions(
+            listOf("first", "", "世界\nvalue"),
+            listOf(string("first"), string(""), string("世界\nvalue"))
+        ) {
             DefaultExprScope.string(it)
         }
     }
@@ -353,7 +356,10 @@ class ReactiveEvaluationContextTest {
 
     @Test
     fun `Convert enum flows to lowercase names including underscores`() = runTest {
-        assertConversions(listOf(Choice.FIRST, Choice.SECOND_CHOICE), listOf(string("first"), string("second_choice"))) {
+        assertConversions(
+            listOf(Choice.FIRST, Choice.SECOND_CHOICE),
+            listOf(string("first"), string("second_choice"))
+        ) {
             DefaultExprScope.enum(it)
         }
     }

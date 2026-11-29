@@ -150,12 +150,14 @@ class LocalizationManagerTest {
 
     @Test
     fun `Overlay global variables and functions with per-call context`() = runTest {
-        val manager = LocalizationManager(bundle, testSource { "message = { LABEL() } { \$name } { \$suffix }" },
-            backgroundScope.coroutineContext) {
-            variable("name", string("Global"))
-            variable("suffix", string("!"))
-            function("LABEL") { action { _, _ -> string("Global label") } }
-        }
+        val manager =
+            LocalizationManager(
+                bundle, testSource { "message = { LABEL() } { \$name } { \$suffix }" }, backgroundScope.coroutineContext
+            ) {
+                variable("name", string("Global"))
+                variable("suffix", string("!"))
+                function("LABEL") { action { _, _ -> string("Global label") } }
+            }
         runCurrent()
         assertEquals("Global label Global !", manager.format("message").first())
         assertEquals("Local label Ada !", manager.format("message") {
@@ -232,7 +234,8 @@ class LocalizationManagerTest {
             if (path == "de_de.ftl") {
                 try {
                     pending.await()
-                } finally {
+                }
+                finally {
                     cancelled = true
                 }
             }

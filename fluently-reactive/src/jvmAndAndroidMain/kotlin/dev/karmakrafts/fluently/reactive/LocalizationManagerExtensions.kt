@@ -26,25 +26,26 @@ import kotlinx.io.buffered
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Creates a JVM/Android-backed LocalizationManager that loads Fluent resources from the classpath.
+ * Creates a JVM/Android [LocalizationManager] loading Fluent resources from the classpath.
  *
- * This convenience factory wires LocalizationManager with a resourceProvider that uses
- * Class.getResourceAsStream to open files bundled into your application JAR or Android APK.
- * Use this overload when you already have an initialized LocalizationBundle instance
- * (e.g., created via LocalizationBundle.fromResource).
+ * Each bundle entry's path is passed unchanged to `Class.getResourceAsStream`, relative to the
+ * manager companion's class unless it starts with `/`. Prefer absolute classpath paths.
+ * Returned resource sources are closed by the bundle loader after parsing, even on failure.
+ * The manager eagerly loads resources and separately collects [bundle] in its internal pipelines.
  *
  * Typical usage:
  * ```
- * val manager = LocalizationManager.fromResources(bundle, Dispatchers.Main)
+ * val manager = LocalizationManager.fromResources(flowOf(bundle), lifecycleScope.coroutineContext)
  * ```
  *
- * @param bundle The bundle describing available locales and how to locate per-locale resources.
- * @param coroutineContext Coroutine context used by the manager's reactive pipelines.
- * @param globalContextInit Optional builder applied to each EvaluationContext used for formatting
- *   to inject shared variables/functions/terms.
+ * Missing Fluent resources cause a [NullPointerException] in the manager's loading coroutine,
+ * not synchronously in this factory. Other loading and parsing failures also propagate there.
  *
- * @throws [NullPointerException] when the one of the bundle's Fluent files does not
- *  exist within the current classpath.
+ * @param bundle Updates describing available locales and their resource paths.
+ * @param coroutineContext Context for eager loading and state sharing; supply a lifecycle-owned job.
+ * @param globalContextInit File-wide function and variable initializer applied before bundle and
+ * locale defaults. Explicit formatting contexts can override those registrations.
+ * @return A manager backed by classpath resource loading.
  */
 public fun LocalizationManager.Companion.fromResources(
     bundle: Flow<LocalizationBundle>,
@@ -55,28 +56,30 @@ public fun LocalizationManager.Companion.fromResources(
 }, coroutineContext, globalContextInit)
 
 /**
- * Creates a LocalizationManager loading resources from a base classpath directory.
+ * Creates a [LocalizationManager] loading a bundle and Fluent files from a classpath directory.
  *
  * The function expects a directory structure packaged into the classpath as follows:
- * - "$basePath/languages.json" — bundle manifest with locales and default locale
- * - "$basePath/<file>.ftl" — per-locale Fluent files referenced by the bundle
+ * - `$basePath/languages.json` — bundle manifest with locales and default locale
+ * - `$basePath/<entry.path>` — per-locale Fluent files referenced by the bundle
  *
- * Internally it constructs the LocalizationBundle from languages.json and uses
- * Class.getResourceAsStream to read all subsequent files.
+ * Reads and parses the manifest synchronously, closing its reader, then starts eager locale
+ * loading. Entry paths are appended to [basePath] as written, even if they start with `/`.
+ * Fluent sources are closed by the bundle loader after parsing, including on failure.
  *
  * Example:
  * ```
- * val manager = LocalizationManager.fromResources("/i18n", Dispatchers.Main)
+ * val manager = LocalizationManager.fromResources("/i18n", lifecycleScope.coroutineContext)
  * ```
  *
- * @param basePath Classpath base directory where languages.json and localization files live
- *             (for example: "/i18n" or "/localization").
- * @param coroutineContext Coroutine context used by the manager's reactive pipelines.
- * @param globalContextInit Optional builder applied to each EvaluationContext used for formatting
- *   to inject shared variables/functions/terms.
- *
- * @throws [NullPointerException] when the `languages.json` or one of the bundle's
- *  Fluent files does not exist witih the current classpath.
+ * @param basePath Classpath directory, preferably absolute and without a trailing slash, e.g. `/i18n`.
+ * @param coroutineContext Context for eager loading and state sharing; supply a lifecycle-owned job.
+ * @param globalContextInit File-wide function and variable initializer applied before bundle and
+ * locale defaults. Explicit formatting contexts can override those registrations.
+ * @return A manager with a static bundle and classpath resource loading.
+ * @throws NullPointerException if the bundle manifest is missing. Missing Fluent files fail later
+ * in the manager's loading coroutine instead of being thrown by this factory.
+ * @throws kotlinx.serialization.SerializationException if the manifest is not a valid bundle definition.
+ * @throws dev.karmakrafts.fluently.bundle.FluentlyBundleException if the bundle version is unsupported.
  */
 public fun LocalizationManager.Companion.fromResources( // @formatter:off
     basePath: String,
