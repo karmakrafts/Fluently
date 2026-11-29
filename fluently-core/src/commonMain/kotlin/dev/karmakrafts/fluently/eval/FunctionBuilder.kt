@@ -26,6 +26,11 @@ import dev.karmakrafts.fluently.expr.string
  *
  * Instances are created by [EvaluationContextBuilder.function] and configured by setting [returnType],
  * adding [parameter]s, and providing an [action] (the callback body).
+ * Without an action, the function returns an empty string expression. Expression factories from
+ * [ExprScope] are available for constructing callback results.
+ *
+ * @constructor Creates a builder for a function with the given name.
+ * @param name Declared name of the function produced by [build].
  */
 public class FunctionBuilder(private val name: String) : ExprScope by DefaultExprScope {
     /** The function's static return type. Defaults to [ExprType.STRING]. */
@@ -33,17 +38,31 @@ public class FunctionBuilder(private val name: String) : ExprScope by DefaultExp
     private val parameters: ArrayList<Pair<String, ExprType>> = ArrayList()
     internal var callback: FunctionCallback = { _, _ -> string("") }
 
-    /** Adds a parameter with [name] and expected [type]. */
+    /**
+     * Appends a parameter in positional argument order without checking for duplicate names.
+     *
+     * @param name Parameter name used for named arguments and callback argument lookup.
+     * @param type Expected expression type for supplied arguments.
+     */
     public fun parameter(name: String, type: ExprType) {
         parameters += name to type
     }
 
-    /** Sets the function implementation [callback]. */
+    /**
+     * Replaces the function implementation.
+     *
+     * @param callback Body receiving the context and unevaluated argument expressions.
+     */
     public fun action(callback: FunctionCallback) {
         this.callback = callback
     }
 
-    /** Builds the immutable [Function] instance. */
+    /**
+     * Creates a function using the current return type and callback, without validating its signature.
+     * The parameter list is shared with this builder, so later [parameter] calls affect built functions.
+     *
+     * @return A function definition using this builder's current configuration.
+     */
     public fun build(): Function = Function( // @formatter:off
         name = name,
         returnType = returnType,

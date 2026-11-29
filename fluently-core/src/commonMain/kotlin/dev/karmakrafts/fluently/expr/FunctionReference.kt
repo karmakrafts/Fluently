@@ -27,10 +27,14 @@ import dev.karmakrafts.fluently.util.TokenRange
  * are supported. Each argument is represented as a pair where the first component is an optional
  * parameter name and the second is the value expression.
  *
- * During evaluation, arguments are matched to the function's declared parameters in order, with
- * named arguments taking precedence and setting the current positional index accordingly. Argument
- * types are validated against the function signature using [Expr.getType].
+ * Arguments are processed in list order. A named argument selects its parameter and moves the
+ * positional cursor immediately after that parameter; an unnamed argument consumes the parameter
+ * at the cursor. Later assignments to the same parameter replace earlier ones. Argument types
+ * are checked using [Expr.getType], but argument expressions are passed unevaluated to the callback.
+ * Missing parameters are not rejected here; the callback receives only the supplied bindings.
  *
+ * @constructor Creates a function call without resolving the function or validating its arguments.
+ * @property tokenRange The source token range used for call-resolution and argument errors.
  * @property name The function identifier to invoke.
  * @property arguments The ordered list of call arguments; each pair is (parameterName?, valueExpr).
  */
@@ -39,6 +43,12 @@ public data class FunctionReference( // @formatter:off
     public val name: String,
     public val arguments: List<Pair<String?, Expr>>
 ) : Expr { // @formatter:on
+    /**
+     * Resolves [name] in [context] and returns the function's declared return type.
+     * Arguments are neither checked nor evaluated.
+     *
+     * @throws FluentlyEvaluationException If no function with [name] is registered.
+     */
     override fun getType(context: EvaluationContext): ExprType {
         val function = context.functions[name] ?: throw FluentlyEvaluationException( // @formatter:off
             message = "No function named '$name'",
@@ -47,6 +57,15 @@ public data class FunctionReference( // @formatter:off
         return function.returnType
     }
 
+    /**
+     * Binds and type-checks [arguments], invokes the resolved callback, and evaluates its result
+     * using the same [context]. The callback runs with [DefaultExprScope] as its receiver.
+     *
+     * @return The evaluated callback result, or `"<missing:NAME()>"` if the function disappears
+     * from the context's function map between initial resolution and invocation.
+     * @throws FluentlyEvaluationException If the function or a named parameter is missing,
+     * a positional argument has no corresponding parameter, or an argument type does not match.
+     */
     override fun evaluate(context: EvaluationContext): String {
         val function = context.functions[name] ?: throw FluentlyEvaluationException( // @formatter:off
             message = "No function named '$name'",
@@ -92,6 +111,13 @@ public data class FunctionReference( // @formatter:off
     }
 }
 
+/**
+ * Creates a function call with a synthetic token range, without resolving or validating it.
+ *
+ * @param name The function identifier to invoke.
+ * @param arguments Ordered pairs of optional parameter names and value expressions; the list is not copied.
+ * @return A function reference whose argument binding is performed during evaluation.
+ */
 public fun ExprScope.functionReference(name: String, arguments: List<Pair<String?, Expr>>): FunctionReference =
     FunctionReference( // @formatter:off
         tokenRange = TokenRange.synthetic,

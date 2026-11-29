@@ -22,18 +22,20 @@ import dev.karmakrafts.fluently.expr.Expr
 import dev.karmakrafts.fluently.util.Named
 
 /**
- * Immutable context object used during evaluation and type checking.
+ * Context object used during evaluation and type checking.
  *
  * It provides access to the current [file] being formatted, registered [functions], and
  * runtime [variables]. It also carries a [parentStack] used for cycle detection when entries
  * reference each other.
  *
- * Instances are typically created via [EvaluationContextBuilder].
+ * Instances are typically created via [EvaluationContextBuilder]. Properties cannot be reassigned,
+ * but maps are not defensively copied and the parent stack is mutable. Copies and overlays share
+ * the same parent stack, so they are not independent stacks for concurrent evaluations.
  *
  * @property file The localization file containing messages and terms to resolve references.
  * @property functions The set of available functions indexed by name.
- * @property variables Variables available to expressions (strings or numbers), indexed by name.
- * @property parentStack Internal stack of currently-evaluating parents used for cycle detection.
+ * @property variables Variable expressions indexed by name, resolved in this context when used.
+ * @property parentStack Mutable stack of currently evaluating parents, most recent first.
  */
 @ConsistentCopyVisibility
 public data class EvaluationContext @PublishedApi internal constructor(
@@ -50,6 +52,9 @@ public data class EvaluationContext @PublishedApi internal constructor(
      * - merges [functions] with [other]'s functions (values from [other] override on key collision),
      * - merges [variables] with [other]'s variables (values from [other] override on key collision),
      * - reuses the same [parentStack] reference for cycle detection.
+     *
+     * @param other Context supplying overriding functions and variables; its file and stack are ignored.
+     * @return A context with merged maps and this context's file and stack.
      */
     public operator fun plus(other: EvaluationContext): EvaluationContext {
         return copy( // @formatter:off
@@ -61,6 +66,9 @@ public data class EvaluationContext @PublishedApi internal constructor(
     /**
      * Creates a new context with [functions] overlaid on top of the current set.
      * If a function with the same name exists, the provided one takes precedence.
+     *
+     * @param functions Functions to add or replace by name.
+     * @return A context with the merged functions and all other properties unchanged.
      */
     public fun overlayFunctions(functions: Map<String, Function>): EvaluationContext {
         return copy(functions = this.functions + functions)
@@ -69,12 +77,22 @@ public data class EvaluationContext @PublishedApi internal constructor(
     /**
      * Creates a new context with [variables] overlaid on top of the current set.
      * If a variable with the same name exists, the provided one takes precedence.
+     *
+     * @param variables Variable expressions to add or replace by name.
+     * @return A context with the merged variables and all other properties unchanged.
      */
     public fun overlayVariables(variables: Map<String, Expr>): EvaluationContext {
         return copy(variables = this.variables + variables)
     }
 
-    /** Returns a string representing the cycle path when a self-reference is detected. */
+    /**
+     * Formats the current stack, most recent first, followed by its first element again.
+     * Attributes are written as `entryName.name`; other parents use their names.
+     * This formats a diagnostic path without checking whether a cycle actually exists.
+     *
+     * @return Parent names joined by ` -> `, with the first parent repeated at the end.
+     * @throws NoSuchElementException If [parentStack] is empty.
+     */
     public fun getParentCycle(): String = (parentStack.toList() + parentStack.first()) //
         .joinToString(" -> ") { element ->
             when (element) {
@@ -83,15 +101,29 @@ public data class EvaluationContext @PublishedApi internal constructor(
             }
         }
 
-    /** True if [element] is currently present in [parentStack]. */
+    /**
+     * Checks whether [element] is present in [parentStack] using equality.
+     *
+     * @param element Parent to look for.
+     * @return Whether an equal parent is already on the stack.
+     */
     public fun hasVisitedParent(element: Named): Boolean = element in parentStack
 
-    /** Pushes a new parent element onto the cycle-detection stack. */
+    /**
+     * Pushes [element] onto the front of the cycle-detection stack without checking for duplicates.
+     * Pair this call with [popParent], including when evaluation fails.
+     *
+     * @param element Parent whose evaluation is starting.
+     */
     public fun pushParent(element: Named) {
         parentStack.addFirst(element)
     }
 
-    /** Pops the most recent parent element from the cycle-detection stack. */
+    /**
+     * Removes the most recently pushed parent from the cycle-detection stack.
+     *
+     * @throws NoSuchElementException If [parentStack] is empty.
+     */
     public fun popParent() {
         parentStack.removeFirst()
     }

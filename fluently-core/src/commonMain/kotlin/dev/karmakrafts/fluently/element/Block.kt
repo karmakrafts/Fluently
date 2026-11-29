@@ -25,12 +25,20 @@ import dev.karmakrafts.fluently.util.TokenRange
  * This represents a continuation line in Fluent patterns. During evaluation the inner element is
  * evaluated and its value is prefixed with a single newline character.
  *
+ * @constructor Creates a continuation block wrapping the supplied element.
+ * @property tokenRange Source token range associated with this block.
  * @property element The nested pattern element to render after the newline.
  */
 public data class Block( // @formatter:off
     override val tokenRange: TokenRange,
     public val element: PatternElement
 ) : PatternElement { // @formatter:on
+    /**
+     * Evaluates the nested element and prefixes its value with one newline, even if the value is empty.
+     *
+     * @param context Context passed to the nested element.
+     * @return A newline followed by the evaluated nested value.
+     */
     override fun evaluate(context: EvaluationContext): String {
         return "\n${element.evaluate(context)}"
     }

@@ -16,4 +16,10 @@
 
 package dev.karmakrafts.fluently
 
+/**
+ * Base exception for Fluent parsing, evaluation, and bundle failures.
+ *
+ * @param message A description of the failure, or `null` if unavailable.
+ * @param cause The underlying failure, or `null` if there is none.
+ */
 public open class FluentlyException(message: String?, cause: Throwable?) : RuntimeException(message, cause)

@@ -28,6 +28,8 @@ import dev.karmakrafts.fluently.util.TokenRange
  * evaluation, the attribute participates in cycle detection through the evaluation context's
  * parent stack.
  *
+ * @constructor Creates an attribute with the supplied owner name and pattern; no validation or copying is performed.
+ * @property tokenRange Source token range associated with this attribute.
  * @property entryName The name of the owning entry (message or term).
  * @property name The attribute identifier as referenced in source and APIs.
  * @property elements Ordered pattern elements that compose the attribute's value.
@@ -40,12 +42,18 @@ public data class Attribute( // @formatter:off
 ) : Element, Named { // @formatter:on
     /**
      * Evaluates this attribute under [context] with cycle-detection bookkeeping.
+     * The parent stack is restored even if evaluation fails. Reference expressions perform cycle
+     * checks; this method itself only pushes and pops the attribute.
+     *
+     * @param context Context used to evaluate each pattern element in order.
+     * @return Concatenated element values, or an empty string when there are no elements.
      */
     override fun evaluate(context: EvaluationContext): String {
         context.pushParent(this)
         return try {
             elements.joinToString("") { element -> element.evaluate(context) }
-        } finally {
+        }
+        finally {
             context.popParent()
         }
     }

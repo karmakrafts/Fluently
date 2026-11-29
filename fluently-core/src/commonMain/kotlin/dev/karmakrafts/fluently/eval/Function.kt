@@ -23,18 +23,24 @@ import dev.karmakrafts.fluently.expr.ExprType
 /**
  * Callback invoked to implement a Fluent function.
  *
- * It receives the current [EvaluationContext] and a map of evaluated argument expressions by
- * parameter name, and must return an [Expr] whose value will be evaluated by the caller.
+ * The receiver provides [ExprScope] factories. `ctx` is the current [EvaluationContext], and `args`
+ * maps matched parameter names to the original, unevaluated argument expressions. The caller checks
+ * supplied argument types before invoking the callback but does not require every parameter to be
+ * supplied. The callback must handle any required missing arguments itself.
+ *
+ * Returns an [Expr] that the caller evaluates in the same context to obtain the function result.
  */
 public typealias FunctionCallback = ExprScope.(ctx: EvaluationContext, args: Map<String, Expr>) -> Expr
 
 /**
  * A callable function available to expressions during evaluation.
  *
- * Functions may validate argument types (see [parameters]) and declare a [returnType] which
- * is used by type checking. The [callback] implements the function body.
+ * Function-call expressions use [parameters] to match and type-check supplied arguments and
+ * [returnType] for type queries. This definition itself performs no validation and does not check
+ * the callback result against the declared return type. Collections are retained without copying.
  *
- * @property name The unique identifier of the function.
+ * @constructor Creates a function definition with the supplied signature and implementation.
+ * @property name The function's declared identifier; registration keys control lookup.
  * @property returnType The static [ExprType] returned by this function.
  * @property parameters Ordered parameter list as pairs of (name, type).
  * @property callback The implementation invoked when the function is called.

@@ -20,11 +20,26 @@ package dev.karmakrafts.fluently.element
  * A convenience base class for traversing Fluent AST elements when you only need side effects.
  *
  * This class specializes [ElementReducer] with a `Unit` result type and provides
- * no-op defaults for aggregation.
+ * no-op defaults for aggregation. Traversal and its empty-collection restrictions are inherited
+ * from [ElementReducer]; overriding a visit method replaces its default child traversal.
  *
+ * @constructor Creates a visitor with no-op leaf and aggregation results.
  * @see ElementReducer
  */
 public abstract class ElementVisitor : ElementReducer<Unit> {
+    /**
+     * Supplies the no-op result for leaf visits.
+     *
+     * @return [Unit].
+     */
     override fun createDefaultValue(): Unit = Unit
+
+    /**
+     * Discards both already-computed child results and returns [Unit].
+     *
+     * @param aggregate Previous traversal result.
+     * @param value Next traversal result.
+     * @return [Unit].
+     */
     override fun aggregate(aggregate: Unit, value: Unit): Unit = Unit
 }

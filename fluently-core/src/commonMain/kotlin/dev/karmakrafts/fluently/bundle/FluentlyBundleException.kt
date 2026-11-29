@@ -18,4 +18,10 @@ package dev.karmakrafts.fluently.bundle
 
 import dev.karmakrafts.fluently.FluentlyException
 
+/**
+ * Indicates an unsupported bundle version or a locale that cannot be resolved.
+ *
+ * @param message A description of the bundle failure.
+ * @param cause The underlying failure, if any.
+ */
 public class FluentlyBundleException(message: String?, cause: Throwable? = null) : FluentlyException(message, cause)

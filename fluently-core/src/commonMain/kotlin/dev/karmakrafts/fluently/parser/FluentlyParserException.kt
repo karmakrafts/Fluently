@@ -20,6 +20,13 @@ import dev.karmakrafts.fluently.FluentlyException
 import dev.karmakrafts.fluently.util.TokenRange
 import dev.karmakrafts.fluently.util.TokenRangeProvider
 
+/**
+ * Indicates invalid Fluent syntax or an error constructing the parsed element tree.
+ *
+ * @param message A description of the parsing failure.
+ * @param cause The underlying failure, if any.
+ * @property tokenRange Tokens associated with the failure, or [TokenRange.undefined] when unavailable.
+ */
 public class FluentlyParserException( // @formatter:off
     message: String?,
     cause: Throwable? = null,

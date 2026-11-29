@@ -22,8 +22,10 @@ import kotlin.reflect.KProperty
 /**
  * A lightweight delegated-property accessor.
  *
+ * The getter runs on every property read; results are not cached and getter failures propagate.
+ *
  * @param T The type of value provided by this accessor.
- * @property getter Function that receives the delegated property's name and
+ * @param getter Function that receives the delegated property's name and
  * returns the corresponding value.
  */
 @JvmInline

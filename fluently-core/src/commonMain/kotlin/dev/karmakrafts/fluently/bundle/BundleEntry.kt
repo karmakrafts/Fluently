@@ -29,9 +29,11 @@ import kotlinx.serialization.Serializable
  * Instances are typically created via JSON deserialization of a localization bundle file.
  *
  * @property displayName A friendly name for the locale suitable for display in UI.
- * @property path Relative or absolute path to the Fluent resource file for this locale.
- * @property defaults A map of variable name to default value injected into the evaluation context when loading.
- * @property aliases A list of alternative locale's under which this localization file may be referenced.
+ * @property path Resource identifier passed unchanged to the bundle loader's resource provider.
+ * Its interpretation as a relative path, absolute path, or another identifier is provider-defined.
+ * @property defaults Variables applied when loading this locale, overriding bundle-wide defaults
+ * and variables registered by the loader's context initializer.
+ * @property aliases Alternative locale codes matched exactly and case-sensitively during locale lookup.
  */
 @Serializable
 public data class BundleEntry(

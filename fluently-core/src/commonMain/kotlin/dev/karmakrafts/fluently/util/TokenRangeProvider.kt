@@ -16,6 +16,8 @@
 
 package dev.karmakrafts.fluently.util
 
+/** An object associated with a range of tokens in its originating localization file. */
 public interface TokenRangeProvider {
+    /** The token range, which may be undefined or synthetic when no source tokens are available. */
     public val tokenRange: TokenRange
 }

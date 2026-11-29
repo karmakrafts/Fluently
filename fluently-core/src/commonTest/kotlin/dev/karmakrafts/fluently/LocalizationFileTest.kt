@@ -32,7 +32,8 @@ import kotlin.test.assertTrue
 class LocalizationFileTest {
     @Test
     fun `Look up messages and attributes without exposing terms`() {
-        val file = LocalizationFile.parse("-brand = Brand\nmessage = Value\n    .label = Label\nempty", expandTerms = false)
+        val file =
+            LocalizationFile.parse("-brand = Brand\nmessage = Value\n    .label = Label\nempty", expandTerms = false)
         assertEquals(listOf("message", "empty"), file.messages().map { it.name }.toList())
         assertEquals(setOf("message", "empty"), file.messageMap().keys)
         assertEquals(setOf("brand"), file.termMap().keys)

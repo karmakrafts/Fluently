@@ -31,7 +31,8 @@ class TermTest {
     @Test
     fun `Preserve term element order with and without expansion`() {
         for (expand in listOf(true, false)) {
-            val file = LocalizationFile.parse("-greeting = Hello { \$name }!\nmessage = { -greeting(name: \"Ada\") }", expand)
+            val file =
+                LocalizationFile.parse("-greeting = Hello { \$name }!\nmessage = { -greeting(name: \"Ada\") }", expand)
             assertEquals("Hello Ada!", file.format("message"), "expandTerms=$expand")
             assertEquals(if (expand) 0 else 1, file.terms().count())
         }
@@ -39,15 +40,21 @@ class TermTest {
 
     @Test
     fun `Resolve nested terms repeated references and forwarded arguments`() {
-        val source = "-inner = Hi { \$name }!\n-outer = A { -inner(name: \$person) } B { -inner(name: \"Bob\") } C\nmessage = { -outer(person: \"Ada\") }"
+        val source =
+            "-inner = Hi { \$name }!\n-outer = A { -inner(name: \$person) } B { -inner(name: \"Bob\") } C\nmessage = { -outer(person: \"Ada\") }"
         for (expand in listOf(true, false)) {
-            assertEquals("A Hi Ada! B Hi Bob! C", LocalizationFile.parse(source, expand).format("message"), "expandTerms=$expand")
+            assertEquals(
+                "A Hi Ada! B Hi Bob! C",
+                LocalizationFile.parse(source, expand).format("message"),
+                "expandTerms=$expand"
+            )
         }
     }
 
     @Test
     fun `Expand terms inside selectors functions and continuation blocks`() {
-        val source = "-word = Word\n-term = { \$key ->\n    [one] { ECHO(\$name) } { -word }\n   *[other] Other\n}\n    { -word }\nmessage = { -term(key: \"one\", name: \"Ada\") }"
+        val source =
+            "-word = Word\n-term = { \$key ->\n    [one] { ECHO(\$name) } { -word }\n   *[other] Other\n}\n    { -word }\nmessage = { -term(key: \"one\", name: \"Ada\") }"
         for (expand in listOf(true, false)) {
             val file = LocalizationFile.parse(source, expand)
             assertEquals("Ada Word\nWord", file.format("message") {
@@ -62,7 +69,8 @@ class TermTest {
     @Test
     fun `Resolve term arguments in the caller context`() {
         for (expand in listOf(true, false)) {
-            val file = LocalizationFile.parse("-term = { NUMBER(\$value) }\nmessage = { -term(value: \$value) }", expand)
+            val file =
+                LocalizationFile.parse("-term = { NUMBER(\$value) }\nmessage = { -term(value: \$value) }", expand)
             assertEquals("42", file.format("message") {
                 variable("value", number(42))
                 function("NUMBER") {
@@ -75,7 +83,8 @@ class TermTest {
 
     @Test
     fun `Resolve term attributes without leaking arguments`() {
-        val source = "-brand = Brand\n    .label = Label { \$name }\nmessage = { -brand.label(name: \"Local\") } { \$name }"
+        val source =
+            "-brand = Brand\n    .label = Label { \$name }\nmessage = { -brand.label(name: \"Local\") } { \$name }"
         for (expand in listOf(true, false)) {
             val file = LocalizationFile.parse(source, expand)
             assertEquals("Label Local Global", file.format("message") { variable("name", string("Global")) })

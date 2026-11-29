@@ -20,6 +20,14 @@ import dev.karmakrafts.fluently.FluentlyException
 import dev.karmakrafts.fluently.util.TokenRange
 import dev.karmakrafts.fluently.util.TokenRangeProvider
 
+/**
+ * An evaluation failure associated with a source token range.
+ *
+ * @constructor Creates an evaluation error with an optional cause and source location.
+ * @param message Description of the failure, or `null` if unavailable.
+ * @param cause Underlying failure, or `null` if none.
+ * @property tokenRange Source tokens associated with the failure; undefined by default.
+ */
 public class FluentlyEvaluationException( // @formatter:off
     message: String?,
     cause: Throwable? = null,

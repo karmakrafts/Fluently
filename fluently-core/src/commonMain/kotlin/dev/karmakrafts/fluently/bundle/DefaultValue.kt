@@ -38,38 +38,61 @@ import kotlinx.serialization.modules.subclass
 @Polymorphic
 @Serializable
 public sealed interface DefaultValue {
-    /** A string default value injected under a given variable name. */
+    /**
+     * A string default value.
+     * @property value The text used to create the string expression.
+     */
     @SerialName("string")
     @Serializable
     public data class StringValue(public val value: String) : DefaultValue {
+        /** Creates a string expression containing [value] using [scope]. */
         context(scope: ExprScope)
         override fun asExpr(): Expr = scope.string(value)
     }
 
-    /** A long (integral) default value injected under a given variable name. */
+    /**
+     * An integral default value.
+     * @property value The number used to create the numeric expression.
+     */
     @SerialName("long")
     @Serializable
     public data class LongValue(public val value: Long) : DefaultValue {
+        /** Creates a number expression containing [value] using [scope]. */
         context(scope: ExprScope)
         override fun asExpr(): Expr = scope.number(value)
     }
 
-    /** A double (floating‑point) default value injected under a given variable name. */
+    /**
+     * A floating-point default value.
+     * @property value The number used to create the numeric expression.
+     */
     @SerialName("double")
     @Serializable
     public data class DoubleValue(public val value: Double) : DefaultValue {
+        /** Creates a number expression containing [value] using [scope]. */
         context(scope: ExprScope)
         override fun asExpr(): Expr = scope.number(value)
     }
 
-    /** A boolean default value injected under a given variable name. */
+    /**
+     * A boolean default represented as a lowercase string expression, not a numeric value.
+     * @property value The boolean converted to `"true"` or `"false"` by [asExpr].
+     */
     @SerialName("bool")
     @Serializable
     public data class BoolValue(public val value: Boolean) : DefaultValue {
+        /** Creates a string expression containing `"true"` or `"false"` using [scope]. */
         context(scope: ExprScope)
         override fun asExpr(): Expr = scope.string(value.toString())
     }
 
+    /**
+     * Converts this default to an expression using [scope].
+     * Strings and booleans become string expressions; longs and doubles become number expressions.
+     *
+     * @param scope The expression-construction scope.
+     * @return The expression to bind to a default variable.
+     */
     context(scope: ExprScope)
     public fun asExpr(): Expr
 }

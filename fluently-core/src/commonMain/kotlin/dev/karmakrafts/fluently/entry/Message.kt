@@ -29,7 +29,9 @@ import dev.karmakrafts.fluently.util.TokenRange
  * enable cycle detection; attempting to reference itself directly or indirectly will result in
  * an error raised by the evaluation logic.
  *
- * @property name Unique identifier of this message.
+ * @constructor Creates a message retaining the supplied elements and attributes without copying or validation.
+ * @property tokenRange Source token range associated with this message.
+ * @property name Identifier of this message, expected to be unique within its localization file.
  * @property elements Ordered pattern elements that compose the message value.
  * @property attributes Named attributes available on this message; empty if none.
  */
@@ -43,13 +45,18 @@ public data class Message(
      * Evaluates the message value under [context] with cycle-detection bookkeeping.
      *
      * The message is pushed to [EvaluationContext.parentStack] before delegating to the base
-     * implementation and popped afterward.
+     * implementation and popped afterward, even if evaluation fails. Reference expressions perform
+     * cycle checks; this method itself only pushes and pops the message.
+     *
+     * @param context Context used to evaluate the message's pattern elements.
+     * @return Concatenated pattern values, excluding attributes; empty for an empty pattern.
      */
     override fun evaluate(context: EvaluationContext): String {
         context.pushParent(this)
         return try {
             super.evaluate(context)
-        } finally {
+        }
+        finally {
             context.popParent()
         }
     }

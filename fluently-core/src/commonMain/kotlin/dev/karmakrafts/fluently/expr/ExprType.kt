@@ -17,16 +17,15 @@
 package dev.karmakrafts.fluently.expr
 
 /**
- * The static type of a Fluent expression.
+ * The type reported by [Expr.getType] for a Fluent expression.
  *
- * Types are coarse-grained because Fluent formats everything to strings eventually, but knowing
- * whether an expression is numeric can influence function overloading, validation, or selection
- * logic during parsing and evaluation.
+ * Evaluation returns strings for both types. The distinction is used to validate function arguments
+ * and to preserve numeric values when binding term arguments.
  */
 public enum class ExprType {
-    /** A string value resulting from formatting or concatenation. */
+    /** A string value, including literals and formatted or concatenated expression results. */
     STRING,
 
-    /** A numeric value (integer or floating-point) usable by numeric functions. */
+    /** A numeric value whose evaluated string can be interpreted as a number. */
     NUMBER
 }

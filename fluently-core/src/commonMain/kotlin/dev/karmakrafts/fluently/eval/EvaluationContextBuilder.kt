@@ -24,8 +24,9 @@ import dev.karmakrafts.fluently.expr.ExprScope
 /**
  * Builder DSL for constructing an [EvaluationContext].
  *
- * Use [variable] helpers to declare runtime variables and [function] to register Fluent functions
- * before calling the internal [build] method via the extension [Evaluable.evaluate].
+ * Use [variable] to declare runtime variables and [function] to register Fluent functions.
+ * Expression factories from [ExprScope] are available in the builder. [evaluationContext] provides
+ * a convenience entry point that configures the builder and calls [build].
  */
 public class EvaluationContextBuilder @PublishedApi internal constructor() : ExprScope by DefaultExprScope {
     @PublishedApi
@@ -34,27 +35,50 @@ public class EvaluationContextBuilder @PublishedApi internal constructor() : Exp
     @PublishedApi
     internal val variables: HashMap<String, Expr> = HashMap()
 
-    /** Adds all given functions to the function map of this builder instance. */
+    /**
+     * Adds functions, replacing registrations with matching keys.
+     *
+     * @param functions Functions indexed by the names used to resolve calls.
+     */
     public fun functions(functions: Map<String, Function>) {
         this.functions += functions
     }
 
-    /** Adds all given variables to the variable map of this builder instance. */
+    /**
+     * Adds variable expressions, replacing registrations with matching keys.
+     *
+     * @param variables Variable expressions indexed by name.
+     */
     public fun variables(variables: Map<String, Expr>) {
         this.variables += variables
     }
 
-    /** Adds the given expression (literal) as a value under [name]. */
+    /**
+     * Registers an expression without evaluating it, replacing any variable with the same name.
+     *
+     * @param name Name used by variable references.
+     * @param value Expression to resolve when the variable is used.
+     */
     public fun variable(name: String, value: Expr) {
         variables[name] = value
     }
 
-    /** Registers a function named [name]. */
+    /**
+     * Registers a function, replacing any registration under [name].
+     *
+     * @param name Lookup name; this need not match [Function.name].
+     * @param function Function definition to register.
+     */
     public fun function(name: String, function: Function) {
         functions[name] = function
     }
 
-    /** Registers a function named [name] using a [FunctionBuilder] DSL. */
+    /**
+     * Builds and registers a function, replacing any registration under [name].
+     *
+     * @param name Name used for both the function definition and its registration.
+     * @param block Configuration applied to a new [FunctionBuilder].
+     */
     public inline fun function(name: String, block: FunctionBuilder.() -> Unit) {
         functions[name] = FunctionBuilder(name).apply(block).build()
     }
@@ -62,8 +86,12 @@ public class EvaluationContextBuilder @PublishedApi internal constructor() : Exp
     /**
      * Builds an [EvaluationContext] for the provided [file].
      *
-     * Normally not called directly; prefer [Evaluable.evaluate]. Marked [PublishedApi] to make it
-     * accessible to inline call sites while keeping the constructor internal.
+     * The context retains this builder's function and variable maps rather than taking snapshots.
+     * Subsequent registrations on this builder are therefore visible to previously built contexts.
+     * Each call creates a fresh parent stack.
+     *
+     * @param file Localization file used for reference resolution.
+     * @return A context backed by this builder's maps.
      */
     public fun build(file: LocalizationFile): EvaluationContext = EvaluationContext( // @formatter:off
         file = file,
@@ -85,6 +113,10 @@ public typealias EvaluationContextSpec = EvaluationContextBuilder.() -> Unit
  *
  * This is a convenience for `EvaluationContextBuilder().apply(spec).build(file)`.
  * Typical usage is to pass variables and functions needed by message evaluation.
+ *
+ * @param file Localization file used for reference resolution.
+ * @param spec Configuration applied once to a new builder.
+ * @return The configured context with an initially empty parent stack.
  */
 public inline fun evaluationContext(file: LocalizationFile, spec: EvaluationContextSpec): EvaluationContext {
     return EvaluationContextBuilder().apply(spec).build(file)

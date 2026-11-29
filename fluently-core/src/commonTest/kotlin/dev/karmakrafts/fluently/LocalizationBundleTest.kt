@@ -150,7 +150,12 @@ class LocalizationBundleTest {
 
     @Test
     fun `Default locale may itself be an alias`() {
-        val bundle = LocalizationBundle.fromJsonString(bundleJson.replace("\"default_locale\": \"en-US\"", "\"default_locale\": \"en\""))
+        val bundle = LocalizationBundle.fromJsonString(
+            bundleJson.replace(
+                "\"default_locale\": \"en-US\"",
+                "\"default_locale\": \"en\""
+            )
+        )
         assertSame(bundle.entries["en-US"], bundle.getClosestEntryOrDefault("fr"))
         val paths = mutableListOf<String>()
         assertEquals("Hello", bundle.loadDefaultLocale({ path ->
@@ -187,7 +192,12 @@ class LocalizationBundleTest {
 
     @Test
     fun `Valid requested entry does not require a valid default locale`() {
-        val bundle = LocalizationBundle.fromJsonString(bundleJson.replace("\"default_locale\": \"en-US\"", "\"default_locale\": \"missing\""))
+        val bundle = LocalizationBundle.fromJsonString(
+            bundleJson.replace(
+                "\"default_locale\": \"en-US\"",
+                "\"default_locale\": \"missing\""
+            )
+        )
         assertSame(bundle.entries["de"], bundle.getClosestEntryOrDefault("de-DE"))
     }
 
@@ -238,9 +248,11 @@ class LocalizationBundleTest {
     @Test
     fun `Entry defaults override bundle defaults which override initializer variables`() {
         val file = bundle().loadDefaultLocale({
-            source($$"""
+            source(
+                $$"""
                 message = {$shared}|{$bundleOnly}|{$initializerOnly}|{$count}|{$ratio}|{$enabled}|{$disabled}
-            """.trimIndent())
+            """.trimIndent()
+            )
         }) {
             variable("shared", string("initializer"))
             variable("bundleOnly", string("initializer"))
@@ -313,7 +325,8 @@ class LocalizationBundleTest {
         })
         assertEquals(listOf("locales/en-US.ftl"), paths)
         assertNull(outcome)
-        val resource = TrackingSource($$"message = {$shared}|{$bundleOnly}|{$initializerOnly}|{$count}|{$ratio}|{$enabled}|{$disabled}")
+        val resource =
+            TrackingSource($$"message = {$shared}|{$bundleOnly}|{$initializerOnly}|{$count}|{$ratio}|{$enabled}|{$disabled}")
         assertNotNull(pending).resume(resource.buffered())
         val file = assertNotNull(outcome).getOrThrow()
         assertEquals("entry|global|custom|42|1.5|true|false", file.format("message"))

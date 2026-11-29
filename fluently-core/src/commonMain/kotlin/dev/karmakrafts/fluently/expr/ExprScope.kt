@@ -16,6 +16,12 @@
 
 package dev.karmakrafts.fluently.expr
 
+/**
+ * Marker receiver for expression-construction extension functions such as [string] and [number].
+ *
+ * Implementations need no state; expressions created through these extensions use synthetic token ranges.
+ */
 public interface ExprScope
 
+/** Stateless [ExprScope] used to construct expressions without a custom scope implementation. */
 public object DefaultExprScope : ExprScope

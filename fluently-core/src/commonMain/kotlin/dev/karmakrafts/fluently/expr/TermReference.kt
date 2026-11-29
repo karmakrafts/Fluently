@@ -25,8 +25,16 @@ import dev.karmakrafts.fluently.util.TokenRange
  *
  * A term reference points to a term defined in the current localization file and
  * may optionally reference a specific attribute of that term. It can also be
- * parameterized with a map of argument expressions that are evaluated and
- * provided to the referenced term (or attribute) during evaluation.
+ * parameterized with argument expressions. All arguments are evaluated in the caller's context,
+ * converted to string or numeric literals according to their reported types, and overlaid on the
+ * caller's variables for the target evaluation. Arguments override existing variables with the same
+ * names; other caller variables remain available.
+ *
+ * @constructor Creates a term reference without resolving the term, attribute, or arguments.
+ * @property tokenRange The source token range used for missing-target and cycle errors.
+ * @property entryName The term's name as stored in the localization file, without the Fluent `-` prefix.
+ * @property attribName The term attribute to evaluate, or `null` to evaluate the term's value.
+ * @property arguments The named argument expressions evaluated eagerly in the caller's context.
  */
 public data class TermReference( // @formatter:off
     override val tokenRange: TokenRange,
@@ -34,9 +42,11 @@ public data class TermReference( // @formatter:off
     public val attribName: String?,
     public val arguments: Map<String, Expr>
 ) : Expr { // @formatter:on
+    /** True if at least one argument binding was supplied. */
     inline val isParametrized: Boolean
         get() = arguments.isNotEmpty()
 
+    /** Returns [ExprType.STRING] without resolving the target or checking arguments in [context]. */
     override fun getType(context: EvaluationContext): ExprType {
         return ExprType.STRING
     }
@@ -52,6 +62,15 @@ public data class TermReference( // @formatter:off
         })
     }
 
+    /**
+     * Resolves the term or term attribute in [context], checks for a parent cycle, and evaluates
+     * the target with eagerly evaluated argument bindings overlaid on the context's variables.
+     * Numeric arguments are parsed as long values when possible and as doubles otherwise.
+     *
+     * @return The evaluated term or attribute value.
+     * @throws FluentlyEvaluationException If the term or attribute is missing or already on the parent stack.
+     * @throws NumberFormatException If an argument reports [ExprType.NUMBER] but evaluates to an unparseable number.
+     */
     override fun evaluate(context: EvaluationContext): String {
         val term = context.file.terms().find { term -> term.name == entryName } ?: throw FluentlyEvaluationException( // @formatter:off
             message = "No term named '$entryName'",
@@ -82,6 +101,15 @@ public data class TermReference( // @formatter:off
     }
 }
 
+/**
+ * Creates a term reference with a synthetic token range, without resolving or validating its target.
+ *
+ * @param entryName The stored term name without the Fluent `-` prefix.
+ * @param attribName The term attribute name, or `null` for the term's value.
+ * @param arguments Named expressions to evaluate in the caller's context and overlay as target variables;
+ * the map is not copied. Defaults to no additional bindings.
+ * @return A reference to a term or one of its attributes.
+ */
 public fun ExprScope.termReference(
     entryName: String, attribName: String? = null, arguments: Map<String, Expr> = emptyMap()
 ): TermReference = TermReference(

@@ -21,16 +21,20 @@ import dev.karmakrafts.fluently.util.TokenRangeProvider
 
 /**
  * Base type for all traversable parts of a Fluent element tree.
+ *
+ * Elements inherit string evaluation from [Evaluable] and source location information from
+ * [TokenRangeProvider]. Traversal is separate from evaluation and does not resolve references.
  */
 public interface Element : Evaluable, TokenRangeProvider {
     /**
-     * Reduces this element by traversing the underlying element tree
-     * and aggregating the result using the given [ElementReducer] instance.
+     * Dispatches this element to [ElementReducer.visitElement]. The reducer determines whether and
+     * how descendants are traversed and their results aggregated.
      *
      * @param R The type of the value produced by reducing this element
      *  using the given [ElementReducer].
-     * @param reducer The [ElementReducer] instance which to apply to this element.
+     * @param reducer The reducer to apply to this element.
      * @return A value aggregated by the given [ElementReducer] instance.
+     * @throws IllegalStateException If the default dispatch does not support this element type.
      */
     public fun <R> accept(reducer: ElementReducer<R>): R = reducer.visitElement(this)
 }

@@ -48,7 +48,8 @@ class ExpressionTest {
 
     @Test
     fun `Resolve messages attributes nested placeables and missing variables`() {
-        val file = LocalizationFile.parse("base = Value\n    .label = Label\nmessage = { base } { base.label } { { \$name } }")
+        val file =
+            LocalizationFile.parse("base = Value\n    .label = Label\nmessage = { base } { base.label } { { \$name } }")
         assertEquals("Value Label <missing:name>", file.format("message"))
         assertEquals("Value Label Ada", file.format("message") { variable("name", string("Ada")) })
     }
@@ -63,7 +64,8 @@ class ExpressionTest {
 
     @Test
     fun `Select matching string numeric and default variants`() {
-        val file = LocalizationFile.parse("message = { \$key ->\n    [one] One\n    [-2] Negative\n   *[other] Other\n}")
+        val file =
+            LocalizationFile.parse("message = { \$key ->\n    [one] One\n    [-2] Negative\n   *[other] Other\n}")
         assertEquals("One", file.format("message") { variable("key", string("one")) })
         assertEquals("Negative", file.format("message") { variable("key", number(-2)) })
         assertEquals("Other", file.format("message") { variable("key", string("unknown")) })
@@ -78,7 +80,14 @@ class ExpressionTest {
                 function("LABEL") {
                     parameter("name", ExprType.STRING)
                     parameter("index", ExprType.NUMBER)
-                    action { ctx, args -> string("${args.getValue("name").evaluate(ctx)}:${args.getValue("index").evaluate(ctx)}") }
+                    action { ctx, args ->
+                        string(
+                            "${args.getValue("name").evaluate(ctx)}:${
+                                args.getValue("index")
+                                    .evaluate(ctx)
+                            }"
+                        )
+                    }
                 }
             })
         }

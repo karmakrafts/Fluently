@@ -93,16 +93,21 @@ internal class ExprParser(
                 val elements = attribute?.elements ?: term.elements
                 CompoundExpr(element.tokenRange, elements.map { expandElement(it, nestedArguments, visited + target) })
             }
+
             is Reference if element.referenceType == Reference.Type.VARIABLE -> arguments[element.name] ?: element
             is Block -> element.copy(element = expand(element.element))
             is CompoundExpr -> element.copy(elements = element.elements.map(::expand))
-            is FunctionReference -> element.copy(arguments = element.arguments.map { (name, value) -> name to expandExpr(value) })
+            is FunctionReference -> element.copy(arguments = element.arguments.map { (name, value) ->
+                name to expandExpr(
+                    value
+                )
+            })
+
             is SelectExpr -> element.copy(
-                variable = expandExpr(element.variable),
-                variants = element.variants.mapValues { (_, variant) ->
+                variable = expandExpr(element.variable), variants = element.variants.mapValues { (_, variant) ->
                     variant.copy(elements = variant.elements.map(::expand))
-                }
-            )
+                })
+
             else -> element
         }
     }
@@ -130,7 +135,12 @@ internal class ExprParser(
 
         // If we are expanding terms, replace term refs with compound expression of actual elements
         if (context.expandTerms) {
-            return listOf(expandElement(TermReference(TokenRange.fromContext(ctx), name, attribute, arguments), emptyMap()) as Expr)
+            return listOf(
+                expandElement(
+                    TermReference(TokenRange.fromContext(ctx), name, attribute, arguments),
+                    emptyMap()
+                ) as Expr
+            )
         }
 
         // Otherwise insert term reference which are to be lowered in a secondary parsing step

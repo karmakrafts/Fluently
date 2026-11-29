@@ -16,6 +16,18 @@
 
 package dev.karmakrafts.fluently.expr
 
+/**
+ * Creates a string literal containing `"true"` or `"false"`, with a synthetic token range.
+ *
+ * @param value The boolean to represent as a string, not a distinct boolean expression type.
+ * @return A [StringLiteral] with type [ExprType.STRING].
+ */
 public fun ExprScope.bool(value: Boolean): Expr = string(value.toString())
 
+/**
+ * Creates a string literal from an enum constant's lowercased name, with a synthetic token range.
+ *
+ * @param value The enum constant whose [Enum.name] is lowercased using Kotlin's invariant casing rules.
+ * @return A [StringLiteral] with type [ExprType.STRING]; the enum's `toString()` is not used.
+ */
 public fun ExprScope.enum(value: Enum<*>): Expr = string(value.name.lowercase())

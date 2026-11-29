@@ -49,7 +49,11 @@ public sealed interface LocalizationEntry : Element, Named {
     /**
      * Formats the entry by evaluating and concatenating all [elements] under the given [context].
      *
-     * Implementations may wrap this call to add cycle detection bookkeeping (see [Message]).
+     * Attributes are not included. [Message] and [Term] wrap this implementation with parent-stack
+     * bookkeeping so reference expressions can detect cycles.
+     *
+     * @param context Context passed to each pattern element in list order.
+     * @return Concatenated element values, or an empty string if [elements] is empty.
      */
     override fun evaluate(context: EvaluationContext): String {
         return elements.joinToString("") { element -> element.evaluate(context) }

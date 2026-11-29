@@ -23,6 +23,6 @@ import dev.karmakrafts.fluently.eval.Evaluable
  *
  * Pattern elements are the mix of plain text and inline expressions that compose
  * the value of messages, terms, and attributes. The evaluation contract is inherited
- * from [Evaluable] and must be pure with respect to the provided evaluation context.
+ * from [Evaluable], including context-dependent reference resolution and callback invocation.
  */
 public interface PatternElement : Element

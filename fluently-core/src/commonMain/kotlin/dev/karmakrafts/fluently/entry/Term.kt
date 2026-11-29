@@ -24,13 +24,13 @@ import dev.karmakrafts.fluently.util.TokenRange
 /**
  * A private reusable Fluent term entry (identifier starts with a dash in source).
  *
- * Terms are intended to be referenced from within messages (optionally with parameters) but are not
- * formatted directly. They may define [attributes] and contain pattern [elements], similar to messages.
+ * Terms are intended for reuse through references, optionally with arguments. They may define
+ * [attributes] and contain pattern [elements], similar to messages. Despite their private role in
+ * Fluent source, term objects support direct [evaluate] calls using the supplied context.
  *
- * Attempting to evaluate a term directly will fail; terms should be resolved and formatted through the
- * referencing message or a lowered expression.
- *
- * @property name Unique identifier of this term (without the leading dash).
+ * @constructor Creates a term retaining the supplied elements and attributes without copying or validation.
+ * @property tokenRange Source token range associated with this term.
+ * @property name Identifier of this term without the leading dash, expected to be unique within its file.
  * @property elements Ordered pattern elements that compose the term's value.
  * @property attributes Named attributes available on this term; empty if none.
  */
@@ -40,11 +40,20 @@ public data class Term(
     override val elements: List<PatternElement>,
     override val attributes: Map<String, Attribute>
 ) : LocalizationEntry {
+    /**
+     * Evaluates the term's pattern while recording it on the context's parent stack.
+     * The parent is removed even if evaluation fails. Reference expressions perform cycle checks;
+     * this method itself only pushes and pops the term.
+     *
+     * @param context Context used to resolve variables, functions, and references in the pattern.
+     * @return Concatenated pattern values, excluding attributes; empty for an empty pattern.
+     */
     override fun evaluate(context: EvaluationContext): String {
         context.pushParent(this)
         return try {
             super.evaluate(context)
-        } finally {
+        }
+        finally {
             context.popParent()
         }
     }

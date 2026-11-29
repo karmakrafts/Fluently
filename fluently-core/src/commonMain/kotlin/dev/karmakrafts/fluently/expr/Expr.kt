@@ -22,20 +22,22 @@ import dev.karmakrafts.fluently.eval.EvaluationContext
 /**
  * Base contract for all expression nodes in the Fluent AST.
  *
- * Implementations must be able to report their static [ExprType] within a given [EvaluationContext]
- * and can be evaluated through [PatternElement.evaluate]. Some higher-level nodes produced by parsing
- * may not be directly evaluable or typable until they are lowered (see [TermReference] for example).
+ * Expressions report an [ExprType] within an [EvaluationContext] and inherit string evaluation
+ * and source token metadata from [PatternElement]. The reported type describes the expression's
+ * value even though evaluation always returns a string.
  */
 public sealed interface Expr : PatternElement {
     /**
-     * Returns the static type of this expression under the provided [context].
+     * Returns the type of this expression under the provided [context].
      *
      * Implementations may consult functions, variables, or bundle metadata available in the context
-     * to determine their type. Some nodes that require lowering may throw if asked for a type too early.
+     * to determine their type. Type lookup does not evaluate the expression or guarantee that
+     * evaluation will succeed; for example, missing variables have type [ExprType.STRING].
      *
      * @param context The evaluation context providing access to functions, variables, and entries.
      * @return The inferred or declared [ExprType] of this expression.
-     * @throws IllegalStateException If the expression cannot be typed prior to lowering.
+     * @throws dev.karmakrafts.fluently.eval.FluentlyEvaluationException If function resolution
+     * required to determine the type fails.
      */
     public fun getType(context: EvaluationContext): ExprType
 }
