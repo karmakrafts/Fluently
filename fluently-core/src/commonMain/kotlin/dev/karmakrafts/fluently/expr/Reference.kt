@@ -45,7 +45,8 @@ public data class Reference( // @formatter:off
     }
 
     override fun getType(context: EvaluationContext): ExprType {
-        return ExprType.STRING
+        return if (referenceType == Type.VARIABLE) context.variables[name]?.getType(context) ?: ExprType.STRING
+        else ExprType.STRING
     }
 
     override fun evaluate(context: EvaluationContext): String {

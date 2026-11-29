@@ -31,6 +31,7 @@ import dev.karmakrafts.fluently.parser.FluentlyParserException
 import dev.karmakrafts.fluently.parser.ParserContext
 import dev.karmakrafts.fluently.parser.TermParser
 import dev.karmakrafts.fluently.util.Accessor
+import dev.karmakrafts.fluently.util.FluentlyErrorListener
 import kotlinx.io.Source
 import kotlinx.io.readString
 import org.antlr.v4.kotlinruntime.CharStreams
@@ -76,10 +77,14 @@ public data class LocalizationFile private constructor( // @formatter:off
         ): LocalizationFile { // @formatter:on
             val charStream = CharStreams.fromString(source)
             val lexer = FluentLexer(charStream)
+            lexer.removeErrorListeners()
+            lexer.addErrorListener(FluentlyErrorListener(""))
             val tokenStream = CommonTokenStream(lexer)
             tokenStream.fill()
             val tokens = tokenStream.tokens.toList() // Create a copy of the token stream list
             val parser = FluentParser(tokenStream)
+            parser.removeErrorListeners()
+            parser.addErrorListener(FluentlyErrorListener(""))
             val fileNode = parser.file()
             val file = LocalizationFile( // @formatter:off
                 tokens = tokens,

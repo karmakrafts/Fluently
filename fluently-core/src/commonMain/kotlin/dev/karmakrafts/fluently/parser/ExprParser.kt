@@ -17,6 +17,7 @@
 package dev.karmakrafts.fluently.parser
 
 import dev.karmakrafts.fluently.element.Attribute
+import dev.karmakrafts.fluently.element.Block
 import dev.karmakrafts.fluently.element.PatternElement
 import dev.karmakrafts.fluently.entry.Term
 import dev.karmakrafts.fluently.eval.Evaluable
@@ -58,77 +59,52 @@ internal class ExprParser(
         return listOf(Reference(TokenRange.fromContext(ctx), type, name, attribute))
     }
 
-    private fun expandElementsRecursively( // @formatter:off
-        tokenRange: TokenRange,
+    private fun expandElement( // @formatter:off
+        element: PatternElement,
         arguments: Map<String, Expr>,
-        queue: ArrayDeque<PatternElement>,
-        elements: MutableList<PatternElement>
-    ) { // @formatter:on
-        val visited = ArrayDeque<Evaluable>() // For detecting multi-level cycles
-
-        // Build an info string denoting the detected cycle based on the current visited stack
-        fun getCycle(): String = (visited.toList() + visited.first()).joinToString(" -> ") { element ->
-            when (element) {
-                is Term -> "-${element.name}"
-                is Attribute -> ".${element.name}"
-                else -> throw FluentlyParserException(
-                    message = "Unsupported element type ${element::class.simpleName}", tokenRange = tokenRange
+        visited: List<Evaluable> = emptyList()
+    ): PatternElement { // @formatter:on
+        fun expand(element: PatternElement): PatternElement = expandElement(element, arguments, visited)
+        fun expandExpr(expr: Expr): Expr = expand(expr) as Expr
+        return when (element) {
+            is TermReference -> {
+                val term = context.terms[element.entryName] ?: throw FluentlyParserException(
+                    message = "No term named '${element.entryName}'", tokenRange = element.tokenRange
                 )
-            }
-        }
-        // Recursively expand all elements in the queue
-        while (queue.isNotEmpty()) {
-            when (val element = queue.removeFirst()) {
-                // Resolve all term references recursively
-                is TermReference -> {
-                    val termName = element.entryName
-                    val term = context.terms[termName] ?: throw FluentlyParserException(
-                        message = "No term named '$termName'", tokenRange = tokenRange
+                val attribute = element.attribName?.let { name ->
+                    term.attributes[name] ?: throw FluentlyParserException(
+                        message = "No attribute named '$name' on term '${term.name}'", tokenRange = element.tokenRange
                     )
-                    if (term in visited) {
-                        throw FluentlyParserException(
-                            message = "Term '$termName' cannot reference itself (${getCycle()})",
-                            tokenRange = tokenRange
-                        )
-                    }
-                    val attribName = element.attribName
-                    val attribute = attribName?.let(term.attributes::get)
-                    if (attribute != null) {
-                        if (term in visited) {
-                            throw FluentlyParserException(
-                                message = "Attribute '$termName.$attribName' cannot reference itself (${getCycle()})",
-                                tokenRange = tokenRange
-                            )
+                }
+                val target = attribute ?: term
+                if (target in visited) {
+                    val cycle = (visited + target).joinToString(" -> ") {
+                        when (it) {
+                            is Term -> "-${it.name}"
+                            is Attribute -> "-${it.entryName}.${it.name}"
+                            else -> error("Unsupported term element")
                         }
-                        queue += attribute.elements
-                        visited += attribute
-                        continue
                     }
-                    queue += term.elements
-                    visited += term
+                    throw FluentlyParserException(
+                        message = "Term reference cannot reference itself ($cycle)", tokenRange = element.tokenRange
+                    )
                 }
-                // Attempt to resolve variables which match the given arguments of the current parametrized term
-                is Reference if element.referenceType == Reference.Type.VARIABLE -> {
-                    val varName = element.name
-                    val value = if (varName in arguments) arguments[varName]!! else element
-                    elements.add(0, value)
-                }
-                // Any other type of element is directly added to the output
-                else -> elements.add(0, element)
+                val nestedArguments = arguments + element.arguments.mapValues { (_, value) -> expandExpr(value) }
+                val elements = attribute?.elements ?: term.elements
+                CompoundExpr(element.tokenRange, elements.map { expandElement(it, nestedArguments, visited + target) })
             }
+            is Reference if element.referenceType == Reference.Type.VARIABLE -> arguments[element.name] ?: element
+            is Block -> element.copy(element = expand(element.element))
+            is CompoundExpr -> element.copy(elements = element.elements.map(::expand))
+            is FunctionReference -> element.copy(arguments = element.arguments.map { (name, value) -> name to expandExpr(value) })
+            is SelectExpr -> element.copy(
+                variable = expandExpr(element.variable),
+                variants = element.variants.mapValues { (_, variant) ->
+                    variant.copy(elements = variant.elements.map(::expand))
+                }
+            )
+            else -> element
         }
-    }
-
-    private fun expandElements( // @formatter:off
-        tokenRange: TokenRange,
-        elements: List<PatternElement>,
-        arguments: Map<String, Expr>
-    ): List<PatternElement> { // @formatter:on
-        val expandedElements = ArrayList<PatternElement>()
-        val queue = ArrayDeque<PatternElement>()
-        queue += elements
-        expandElementsRecursively(tokenRange, arguments, queue, expandedElements)
-        return expandedElements
     }
 
     override fun visitTermReference(ctx: FluentParser.TermReferenceContext): List<Expr> {
@@ -154,26 +130,7 @@ internal class ExprParser(
 
         // If we are expanding terms, replace term refs with compound expression of actual elements
         if (context.expandTerms) {
-            val term = context.terms[name] ?: throw FluentlyParserException( // @formatter:off
-                message = "No term named '$name'",
-                tokenRange = TokenRange.fromContext(ctx)
-            ) // @formatter:on
-            if (attribute != null) {
-                val attrib = term.attributes[attribute] ?: throw FluentlyParserException(
-                    message = "No attribute named '$attribute' on term '$name'",
-                    tokenRange = TokenRange.fromContext(ctx)
-                )
-                return listOf(
-                    CompoundExpr(
-                        TokenRange.fromContext(ctx), expandElements(attrib.tokenRange, attrib.elements, arguments)
-                    )
-                )
-            }
-            return listOf(
-                CompoundExpr(
-                    TokenRange.fromContext(ctx), expandElements(term.tokenRange, term.elements, arguments)
-                )
-            )
+            return listOf(expandElement(TermReference(TokenRange.fromContext(ctx), name, attribute, arguments), emptyMap()) as Expr)
         }
 
         // Otherwise insert term reference which are to be lowered in a secondary parsing step
@@ -202,7 +159,7 @@ internal class ExprParser(
     }
 
     override fun visitNumberLiteral(ctx: FluentParser.NumberLiteralContext): List<Expr> {
-        val numberText = ctx.NUMBER().text
+        val numberText = ctx.text
         val value = if ('.' in numberText) numberText.toDouble()
         else numberText.toLong()
         return listOf(NumberLiteral(TokenRange.fromContext(ctx), value))
@@ -222,7 +179,17 @@ internal class ExprParser(
                         "\\\\" -> "\\"
                         else -> text
                     })
-                    FluentLexer.Tokens.UNICODE_CHAR -> builder.append(child.text.substring(2).toInt(16).toChar())
+                    FluentLexer.Tokens.UNICODE_CHAR -> {
+                        val codePoint = child.text.substring(2).toInt(16)
+                        when {
+                            codePoint in 0xD800..0xDFFF || codePoint > 0x10FFFF -> builder.append('\uFFFD')
+                            codePoint <= 0xFFFF -> builder.append(codePoint.toChar())
+                            else -> {
+                                builder.append(((codePoint - 0x10000) / 0x400 + 0xD800).toChar())
+                                builder.append(((codePoint - 0x10000) % 0x400 + 0xDC00).toChar())
+                            }
+                        }
+                    }
                     FluentLexer.Tokens.STRING_TEXT -> builder.append(child.text)
                 }
             } // @formatter:on

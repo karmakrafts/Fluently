@@ -16,13 +16,89 @@
 
 package dev.karmakrafts.fluently
 
+import dev.karmakrafts.fluently.eval.evaluationContext
 import dev.karmakrafts.fluently.expr.ExprType
 import dev.karmakrafts.fluently.expr.string
+import dev.karmakrafts.fluently.parser.FluentlyParserException
+import kotlinx.io.Buffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LocalizationFileTest {
+    @Test
+    fun `Look up messages and attributes without exposing terms`() {
+        val file = LocalizationFile.parse("-brand = Brand\nmessage = Value\n    .label = Label\nempty", expandTerms = false)
+        assertEquals(listOf("message", "empty"), file.messages().map { it.name }.toList())
+        assertEquals(setOf("message", "empty"), file.messageMap().keys)
+        assertEquals(setOf("brand"), file.termMap().keys)
+        assertTrue(file.hasMessage("message"))
+        assertFalse(file.hasMessage("brand"))
+        assertTrue(file.hasAttribute("message", "label"))
+        assertFalse(file.hasAttribute("missing", "label"))
+        assertNotNull(file["message", "label"])
+        assertNull(file["missing"])
+        assertEquals("", file.formatOrNull("empty"))
+    }
+
+    @Test
+    fun `Return null or placeholders only for missing entries`() {
+        val file = LocalizationFile.parse("message = Value\n    .label = Label")
+        val context = evaluationContext(file) {}
+        assertNull(file.formatOrNull("missing"))
+        assertNull(file.formatOrNull("missing", context))
+        assertNull(file.formatOrNull("message", "missing"))
+        assertNull(file.formatOrNull("message", "missing", context))
+        assertEquals("<missing>", file.format("missing"))
+        assertEquals("<missing>", file.format("missing", context))
+        assertEquals("<message.missing>", file.format("message", "missing"))
+        assertEquals("<message.missing>", file.format("message", "missing", context))
+        run {
+            val message by file.formatting()
+            val label by file.formatting("message")
+            assertEquals("Value", message)
+            assertEquals("Label", label)
+        }
+        run {
+            val message by file.formatting(context)
+            val label by file.formatting("message", context)
+            assertEquals("Value", message)
+            assertEquals("Label", label)
+        }
+    }
+
+    @Test
+    fun `Parse UTF-8 sources`() {
+        val source = Buffer().apply { write("message = Hello, 世界!".encodeToByteArray()) }
+        assertEquals("Hello, 世界!", LocalizationFile.parse(source).format("message"))
+    }
+
+    @Test
+    fun `Per-call variables override globals without changing later calls`() {
+        val file = LocalizationFile.parse("message = { \$name } { \$suffix }\n    .label = { \$name }") {
+            variable("name", string("Global"))
+            variable("suffix", string("!"))
+        }
+        val context = evaluationContext(file) { variable("name", string("Local")) }
+        assertEquals("Local !", file.format("message", context))
+        assertEquals("Local", file.format("message", "label", context))
+        assertEquals("Local !", file.format("message") { variable("name", string("Local")) })
+        assertEquals("Local", file.format("message", "label") { variable("name", string("Local")) })
+        assertEquals("Global !", file.format("message"))
+        assertEquals("Global", file.format("message", "label"))
+    }
+
+    @Test
+    fun `Reject lexer and parser errors instead of recovering silently`() {
+        for (source in listOf("@invalid", "message = { }", "message = { \"bad\\q\" }", "message = stray }")) {
+            assertFailsWith<FluentlyParserException>(source) { LocalizationFile.parse(source) }
+        }
+    }
+
     @Test
     fun `Parse empty file`() {
         val file = LocalizationFile.parse("")

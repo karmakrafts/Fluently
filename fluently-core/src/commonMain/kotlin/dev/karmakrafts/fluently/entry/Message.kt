@@ -47,8 +47,10 @@ public data class Message(
      */
     override fun evaluate(context: EvaluationContext): String {
         context.pushParent(this)
-        val result = super.evaluate(context)
-        context.popParent()
-        return result
+        return try {
+            super.evaluate(context)
+        } finally {
+            context.popParent()
+        }
     }
 }

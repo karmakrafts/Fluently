@@ -60,7 +60,7 @@ internal class FluentlyErrorListener(
             cause = e,
             tokenRange = when (offendingSymbol) {
                 is Token -> TokenRange.fromToken(offendingSymbol)
-                else -> if (e != null) TokenRange.fromToken(requireNotNull(e.offendingToken)) else TokenRange.undefined
+                else -> e?.offendingToken?.let(TokenRange::fromToken) ?: TokenRange.undefined
             }
         )
     }

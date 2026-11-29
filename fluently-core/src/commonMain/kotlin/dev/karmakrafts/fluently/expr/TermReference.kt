@@ -41,6 +41,17 @@ public data class TermReference( // @formatter:off
         return ExprType.STRING
     }
 
+    private fun argumentContext(context: EvaluationContext): EvaluationContext {
+        return context.overlayVariables(arguments.mapValues { (_, expr) ->
+            val type = expr.getType(context)
+            val value = expr.evaluate(context)
+            when (type) {
+                ExprType.STRING -> StringLiteral(expr.tokenRange, value)
+                ExprType.NUMBER -> NumberLiteral(expr.tokenRange, value.toLongOrNull() ?: value.toDouble())
+            }
+        })
+    }
+
     override fun evaluate(context: EvaluationContext): String {
         val term = context.file.terms().find { term -> term.name == entryName } ?: throw FluentlyEvaluationException( // @formatter:off
             message = "No term named '$entryName'",
@@ -54,7 +65,7 @@ public data class TermReference( // @formatter:off
                     tokenRange = tokenRange
                 ) // @formatter:on
             }
-            return term.evaluate(context.overlayVariables(arguments))
+            return term.evaluate(argumentContext(context))
         } // @formatter:on
         // Otherwise this is a reference to a term attribute
         val attribute = term.attributes[attribName] ?: throw FluentlyEvaluationException( // @formatter:off
@@ -67,7 +78,7 @@ public data class TermReference( // @formatter:off
                 tokenRange = tokenRange
             ) // @formatter:on
         }
-        return attribute.evaluate(context.overlayVariables(arguments))
+        return attribute.evaluate(argumentContext(context))
     }
 }
 

@@ -43,8 +43,10 @@ public data class Attribute( // @formatter:off
      */
     override fun evaluate(context: EvaluationContext): String {
         context.pushParent(this)
-        val result = elements.joinToString("") { element -> element.evaluate(context) }
-        context.popParent()
-        return result
+        return try {
+            elements.joinToString("") { element -> element.evaluate(context) }
+        } finally {
+            context.popParent()
+        }
     }
 }
