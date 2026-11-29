@@ -92,6 +92,8 @@ public class LocalizationManager( // @formatter:off
     @PublishedApi
     internal val coroutineScope: CoroutineScope = CoroutineScope(coroutineContext)
 
+    private val reloadVersion: MutableStateFlow<Long> = MutableStateFlow(0L)
+
     /**
      * All locale codes available in the current [bundle].
      * Emits a new set when the bundle changes.
@@ -104,7 +106,9 @@ public class LocalizationManager( // @formatter:off
      * Localizations loaded for the bundle's default locale.
      * This is used as a fallback when a message is missing in the current locale.
      */
-    public val defaultLocalizations: StateFlow<LocalizationFile> = bundle.mapLatest { bundle ->
+    public val defaultLocalizations: StateFlow<LocalizationFile> = combine(bundle, reloadVersion) { bundle, _ ->
+        bundle
+    }.mapLatest { bundle ->
         bundle.loadDefaultLocaleSuspend(resourceProvider, globalContextInit)
     }.stateIn(coroutineScope, SharingStarted.Eagerly, LocalizationFile.empty)
 
@@ -128,8 +132,10 @@ public class LocalizationManager( // @formatter:off
      * Falls back to [LocalizationFile.empty] until the data is loaded.
      */
     public val currentLocalizations: StateFlow<LocalizationFile> =
-        combine(bundle, locale.filterNotNull(), defaultLocalizations) { bundle, locale, defaultLocalizations ->
-            if (locale == bundle.defaultLocale) return@combine defaultLocalizations
+        combine(bundle, locale.filterNotNull(), defaultLocalizations, reloadVersion) { bundle, locale, default, _ ->
+            Triple(bundle, locale, default)
+        }.mapLatest { (bundle, locale, defaultLocalizations) ->
+            if (locale == bundle.defaultLocale) return@mapLatest defaultLocalizations
             bundle.loadLocaleSuspend(locale, resourceProvider, globalContextInit)
         }.stateIn(coroutineScope, SharingStarted.Eagerly, LocalizationFile.empty)
 
@@ -243,6 +249,6 @@ public class LocalizationManager( // @formatter:off
             format(entryName, attribName, contextInit)
         }
 
-    /** Triggers reload by re-applying the current [locale] value. */
-    public fun reload(): Unit = locale.update { it }
+    /** Reloads the default and currently selected locale resources. */
+    public fun reload(): Unit = reloadVersion.update { it + 1 }
 }

@@ -83,8 +83,8 @@ public class ReactiveEvaluationContextBuilder @PublishedApi internal constructor
      */
     public fun build(file: Flow<LocalizationFile>): ReactiveEvaluationContext = ReactiveEvaluationContext( // @formatter:off
         file = file,
-        functions = functions,
-        variables = variables
+        functions = functions.toMap(),
+        variables = variables.toMap()
     ) // @formatter:on
 }
 

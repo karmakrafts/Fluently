@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -38,7 +39,7 @@ public open class CachedLocalizationScope( // @formatter:off
         return ReactiveLocalizationKey.fromContext(name, context).flatMapLatest { key ->
             cacheMutex.withLock {
                 cache.getOrPut(key) {
-                    localizationManager.format(name, context)
+                    localizationManager.format(name, key.asContext())
                         .shareIn(coroutineScope, SharingStarted.WhileSubscribed(), 1)
                 }
             }
@@ -49,10 +50,16 @@ public open class CachedLocalizationScope( // @formatter:off
         return ReactiveLocalizationKey.fromContext(name, attribName, context).flatMapLatest { key ->
             cacheMutex.withLock {
                 cache.getOrPut(key) {
-                    localizationManager.format(name, attribName, context)
+                    localizationManager.format(name, attribName, key.asContext())
                         .shareIn(coroutineScope, SharingStarted.WhileSubscribed(), 1)
                 }
             }
         }
     }
+
+    private fun ReactiveLocalizationKey.asContext(): ReactiveEvaluationContext = ReactiveEvaluationContext(
+        file = localizationManager.currentLocalizations,
+        functions = functions,
+        variables = variables.mapValues { (_, value) -> flowOf(value) }
+    )
 }

@@ -21,10 +21,8 @@ import dev.karmakrafts.fluently.eval.EvaluationContext
 import dev.karmakrafts.fluently.eval.Function
 import dev.karmakrafts.fluently.eval.evaluationContext
 import dev.karmakrafts.fluently.expr.Expr
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 
 /**
@@ -44,7 +42,6 @@ import kotlinx.coroutines.flow.flowOf
  *                     to a Flow of Expr values. All variable flows are combined so that any
  *                     emission from any variable recomputes the context with the latest values.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 public data class ReactiveEvaluationContext( // @formatter:off
     public val file: Flow<LocalizationFile>,
     public val functions: Map<String, Function>,
@@ -59,19 +56,19 @@ public data class ReactiveEvaluationContext( // @formatter:off
      * - The [functions] map is reused for every context emission.
      */
     public fun asContextFlow(): Flow<EvaluationContext> {
-        return file.flatMapLatest { file ->
-            val variableValues = variables.values.toList()
-            if (variableValues.isEmpty()) {
-                return@flatMapLatest flowOf(evaluationContext(file) {
-                    functions(functions)
-                })
-            }
+        val variableValues = variables.values.toList()
+        val variableFlow = if (variableValues.isEmpty()) {
+            flowOf(emptyMap<String, Expr>())
+        } else {
             val variableNames = variables.keys.toList()
             combine(variableValues) { values ->
-                evaluationContext(file) {
-                    functions(functions)
-                    variables(variableNames.mapIndexed { index, name -> name to values[index] }.toMap())
-                }
+                variableNames.mapIndexed { index, name -> name to values[index] }.toMap()
+            }
+        }
+        return combine(file, variableFlow) { file, variables ->
+            evaluationContext(file) {
+                functions(functions)
+                variables(variables)
             }
         }
     }
