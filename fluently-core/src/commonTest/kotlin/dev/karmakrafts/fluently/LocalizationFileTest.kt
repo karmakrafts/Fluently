@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
 
 class LocalizationFileTest {
     @Test
-    fun `Look up messages and attributes without exposing terms`() {
+    fun lookUpMessagesAndAttributesWithoutExposingTerms() {
         val file =
             LocalizationFile.parse("-brand = Brand\nmessage = Value\n    .label = Label\nempty", expandTerms = false)
         assertEquals(listOf("message", "empty"), file.messages().map { it.name }.toList())
@@ -47,7 +47,7 @@ class LocalizationFileTest {
     }
 
     @Test
-    fun `Return null or placeholders only for missing entries`() {
+    fun returnNullOrPlaceholdersOnlyForMissingEntries() {
         val file = LocalizationFile.parse("message = Value\n    .label = Label")
         val context = evaluationContext(file) {}
         assertNull(file.formatOrNull("missing"))
@@ -73,14 +73,14 @@ class LocalizationFileTest {
     }
 
     @Test
-    fun `Parse UTF-8 sources`() {
+    fun parseUtf8Sources() {
         val source = Buffer().apply { write("message = Hello, 世界!".encodeToByteArray()) }
         assertEquals("Hello, 世界!", LocalizationFile.parse(source).format("message"))
     }
 
     @Test
-    fun `Per-call variables override globals without changing later calls`() {
-        val file = LocalizationFile.parse("message = { \$name } { \$suffix }\n    .label = { \$name }") {
+    fun perCallVariablesOverrideGlobalsWithoutChangingLaterCalls() {
+        val file = LocalizationFile.parse($$"message = { $name } { $suffix }\n    .label = { $name }") {
             variable("name", string("Global"))
             variable("suffix", string("!"))
         }
@@ -94,20 +94,20 @@ class LocalizationFileTest {
     }
 
     @Test
-    fun `Reject lexer and parser errors instead of recovering silently`() {
+    fun rejectLexerAndParserErrorsInsteadOfRecoveringSilently() {
         for (source in listOf("@invalid", "message = { }", "message = { \"bad\\q\" }", "message = stray }")) {
             assertFailsWith<FluentlyParserException>(source) { LocalizationFile.parse(source) }
         }
     }
 
     @Test
-    fun `Parse empty file`() {
+    fun parseEmptyFile() {
         val file = LocalizationFile.parse("")
         assertTrue(file.entries.isEmpty())
     }
 
     @Test
-    fun `Parse simple file`() {
+    fun parseSimpleFile() {
         val file = LocalizationFile.parse(
             """
             -my-term = TESTING
@@ -119,7 +119,7 @@ class LocalizationFileTest {
     }
 
     @Test
-    fun `Parse complex file`() {
+    fun parseComplexFile() {
         val file = LocalizationFile.parse(
             $$"""
             # Some line comments

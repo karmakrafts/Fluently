@@ -29,32 +29,30 @@ import kotlin.test.assertTrue
 
 class TermTest {
     @Test
-    fun `Preserve term element order with and without expansion`() {
+    fun preserveTermElementOrderWithAndWithoutExpansion() {
         for (expand in listOf(true, false)) {
             val file =
-                LocalizationFile.parse("-greeting = Hello { \$name }!\nmessage = { -greeting(name: \"Ada\") }", expand)
+                LocalizationFile.parse($$"-greeting = Hello { $name }!\nmessage = { -greeting(name: \"Ada\") }", expand)
             assertEquals("Hello Ada!", file.format("message"), "expandTerms=$expand")
             assertEquals(if (expand) 0 else 1, file.terms().count())
         }
     }
 
     @Test
-    fun `Resolve nested terms repeated references and forwarded arguments`() {
+    fun resolveNestedTermsRepeatedReferencesAndForwardedArguments() {
         val source =
-            "-inner = Hi { \$name }!\n-outer = A { -inner(name: \$person) } B { -inner(name: \"Bob\") } C\nmessage = { -outer(person: \"Ada\") }"
+            $$"-inner = Hi { $name }!\n-outer = A { -inner(name: $person) } B { -inner(name: \"Bob\") } C\nmessage = { -outer(person: \"Ada\") }"
         for (expand in listOf(true, false)) {
             assertEquals(
-                "A Hi Ada! B Hi Bob! C",
-                LocalizationFile.parse(source, expand).format("message"),
-                "expandTerms=$expand"
+                "A Hi Ada! B Hi Bob! C", LocalizationFile.parse(source, expand).format("message"), "expandTerms=$expand"
             )
         }
     }
 
     @Test
-    fun `Expand terms inside selectors functions and continuation blocks`() {
+    fun expandTermsInsideSelectorsFunctionsAndContinuationBlocks() {
         val source =
-            "-word = Word\n-term = { \$key ->\n    [one] { ECHO(\$name) } { -word }\n   *[other] Other\n}\n    { -word }\nmessage = { -term(key: \"one\", name: \"Ada\") }"
+            $$"-word = Word\n-term = { $key ->\n    [one] { ECHO($name) } { -word }\n   *[other] Other\n}\n    { -word }\nmessage = { -term(key: \"one\", name: \"Ada\") }"
         for (expand in listOf(true, false)) {
             val file = LocalizationFile.parse(source, expand)
             assertEquals("Ada Word\nWord", file.format("message") {
@@ -67,10 +65,10 @@ class TermTest {
     }
 
     @Test
-    fun `Resolve term arguments in the caller context`() {
+    fun resolveTermArgumentsInTheCallerContext() {
         for (expand in listOf(true, false)) {
             val file =
-                LocalizationFile.parse("-term = { NUMBER(\$value) }\nmessage = { -term(value: \$value) }", expand)
+                LocalizationFile.parse($$"-term = { NUMBER($value) }\nmessage = { -term(value: $value) }", expand)
             assertEquals("42", file.format("message") {
                 variable("value", number(42))
                 function("NUMBER") {
@@ -82,9 +80,9 @@ class TermTest {
     }
 
     @Test
-    fun `Resolve term attributes without leaking arguments`() {
+    fun resolveTermAttributesWithoutLeakingArguments() {
         val source =
-            "-brand = Brand\n    .label = Label { \$name }\nmessage = { -brand.label(name: \"Local\") } { \$name }"
+            $$"-brand = Brand\n    .label = Label { $name }\nmessage = { -brand.label(name: \"Local\") } { $name }"
         for (expand in listOf(true, false)) {
             val file = LocalizationFile.parse(source, expand)
             assertEquals("Label Local Global", file.format("message") { variable("name", string("Global")) })
@@ -92,7 +90,7 @@ class TermTest {
     }
 
     @Test
-    fun `Reject positional term arguments`() {
+    fun rejectPositionalTermArguments() {
         for (expand in listOf(true, false)) {
             assertFailsWith<FluentlyParserException> {
                 LocalizationFile.parse("-term = Value\nmessage = { -term(1) }", expand)
@@ -101,7 +99,7 @@ class TermTest {
     }
 
     @Test
-    fun `Reject missing terms and attributes at the appropriate stage`() {
+    fun rejectMissingTermsAndAttributesAtTheAppropriateStage() {
         for (reference in listOf("-missing", "-term.missing")) {
             val source = "-term = Value\nmessage = { $reference }"
             assertFailsWith<FluentlyParserException> { LocalizationFile.parse(source) }
@@ -111,7 +109,7 @@ class TermTest {
     }
 
     @Test
-    fun `Detect term cycles during expansion and evaluation`() {
+    fun detectTermCyclesDuringExpansionAndEvaluation() {
         val source = "-first = { -second }\n-second = { -first }\nmessage = { -first }"
         assertFailsWith<FluentlyParserException> { LocalizationFile.parse(source) }
         val file = LocalizationFile.parse(source, expandTerms = false)

@@ -76,10 +76,10 @@ class ReactiveEvaluationContextTest {
     }
 
     @Test
-    fun `Build static and reactive variable maps and individual variables`() = runTest {
-        val file = LocalizationFile.parse("message = { \$staticMap } { \$reactiveMap } { \$static } { \$reactive }")
-        val mapped = MutableStateFlow<Expr>(string("mapped"))
-        val individual = MutableStateFlow<Expr>(string("individual"))
+    fun buildStaticAndReactiveVariableMapsAndIndividualVariables() = runTest {
+        val file = LocalizationFile.parse($$"message = { $staticMap } { $reactiveMap } { $static } { $reactive }")
+        val mapped = MutableStateFlow(string("mapped"))
+        val individual = MutableStateFlow(string("individual"))
         val context = reactiveEvaluationContext(flowOf(file)) {
             variables(mapOf("staticMap" to string("static map"), "static" to string("replaced")))
             variables(mapOf("reactiveMap" to mapped, "reactive" to flowOf(string("replaced"))))
@@ -101,7 +101,7 @@ class ReactiveEvaluationContextTest {
     }
 
     @Test
-    fun `Register function maps and override functions through the builder DSL`() = runTest {
+    fun registerFunctionMapsAndOverrideFunctionsThroughTheBuilderDsl() = runTest {
         val file = LocalizationFile.parse("message = { VALUE() } { OTHER() }")
         val original = function("original")
         val other = function("other").copy(name = "OTHER")
@@ -116,7 +116,7 @@ class ReactiveEvaluationContextTest {
     }
 
     @Test
-    fun `Build empty contexts and react to file changes without variables`() = runTest {
+    fun buildEmptyContextsAndReactToFileChangesWithoutVariables() = runTest {
         val firstFile = LocalizationFile.parse("message = First")
         val secondFile = LocalizationFile.parse("message = Second")
         val files = MutableStateFlow(firstFile)
@@ -138,10 +138,10 @@ class ReactiveEvaluationContextTest {
     }
 
     @Test
-    fun `Combine variables only after every flow has emitted`() = runTest {
+    fun combineVariablesOnlyAfterEveryFlowHasEmitted() = runTest {
         val first = MutableSharedFlow<Expr>()
         val second = MutableSharedFlow<Expr>()
-        val file = LocalizationFile.parse("message = { \$first } { \$second }")
+        val file = LocalizationFile.parse($$"message = { $first } { $second }")
         val snapshots = collectContexts(reactiveEvaluationContext(flowOf(file)) {
             variables(linkedMapOf("second" to second, "first" to first))
         })
@@ -163,11 +163,11 @@ class ReactiveEvaluationContextTest {
     }
 
     @Test
-    fun `File and variable updates use the latest state`() = runTest {
-        val firstFile = LocalizationFile.parse("message = First { \$value }")
-        val secondFile = LocalizationFile.parse("message = Second { \$value }")
+    fun fileAndVariableUpdatesUseTheLatestState() = runTest {
+        val firstFile = LocalizationFile.parse($$"message = First { $value }")
+        val secondFile = LocalizationFile.parse($$"message = Second { $value }")
         val files = MutableStateFlow(firstFile)
-        val value = MutableStateFlow<Expr>(string("initial"))
+        val value = MutableStateFlow(string("initial"))
         val snapshots = collectContexts(reactiveEvaluationContext(files) { variable("value", value) })
         runCurrent()
         value.value = string("updated")
@@ -185,8 +185,8 @@ class ReactiveEvaluationContextTest {
     }
 
     @Test
-    fun `File changes retain the latest value of non-replaying variables`() = runTest {
-        val files = MutableStateFlow(LocalizationFile.parse("message = First { \$value }"))
+    fun fileChangesRetainTheLatestValueOfNonReplayingVariables() = runTest {
+        val files = MutableStateFlow(LocalizationFile.parse($$"message = First { $value }"))
         val value = MutableSharedFlow<Expr>()
         val snapshots = collectContexts(reactiveEvaluationContext(files) { variable("value", value) })
         runCurrent()
@@ -194,15 +194,15 @@ class ReactiveEvaluationContextTest {
         runCurrent()
         assertEquals("First current", snapshots.single().file.format("message", snapshots.single()))
 
-        files.value = LocalizationFile.parse("message = Second { \$value }")
+        files.value = LocalizationFile.parse($$"message = Second { $value }")
         runCurrent()
         assertEquals(2, snapshots.size)
         assertEquals("Second current", snapshots.last().file.format("message", snapshots.last()))
     }
 
     @Test
-    fun `Built variable maps do not change when reusing the builder`() = runTest {
-        val file = flowOf(LocalizationFile.parse("message = { \$value }"))
+    fun builtVariableMapsDoNotChangeWhenReusingTheBuilder() = runTest {
+        val file = flowOf(LocalizationFile.parse($$"message = { $value }"))
         val builder = ReactiveEvaluationContextBuilder().apply { variable("value", string("first")) }
         val first = builder.build(file)
         builder.variable("value", string("second"))
@@ -217,7 +217,7 @@ class ReactiveEvaluationContextTest {
     }
 
     @Test
-    fun `Built function maps do not change when reusing the builder`() = runTest {
+    fun builtFunctionMapsDoNotChangeWhenReusingTheBuilder() = runTest {
         val file = flowOf(LocalizationFile.parse("message = { VALUE() }"))
         val original = function("first")
         val replacement = function("second")
@@ -232,7 +232,7 @@ class ReactiveEvaluationContextTest {
     }
 
     @Test
-    fun `Function overlays replace collisions and retain the original context`() = runTest {
+    fun functionOverlaysReplaceCollisionsAndRetainTheOriginalContext() = runTest {
         val file = LocalizationFile.parse("message = { VALUE() }")
         val original = function("original")
         val replacement = function("replacement")
@@ -251,10 +251,10 @@ class ReactiveEvaluationContextTest {
     }
 
     @Test
-    fun `Variable overlays retain unrelated values and react to the replacement flow`() = runTest {
-        val file = LocalizationFile.parse("message = { \$value } { \$keep } { \$new }")
-        val original = MutableStateFlow<Expr>(string("original"))
-        val replacement = MutableStateFlow<Expr>(string("replacement"))
+    fun variableOverlaysRetainUnrelatedValuesAndReactToTheReplacementFlow() = runTest {
+        val file = LocalizationFile.parse($$"message = { $value } { $keep } { $new }")
+        val original = MutableStateFlow(string("original"))
+        val replacement = MutableStateFlow(string("replacement"))
         val base = reactiveEvaluationContext(flowOf(file)) {
             variable("value", original)
             variable("keep", string("kept"))
@@ -277,8 +277,8 @@ class ReactiveEvaluationContextTest {
     }
 
     @Test
-    fun `Plus retains the left file and merges maps with right precedence`() = runTest {
-        val leftFile = LocalizationFile.parse("message = Left { VALUE() } { \$value } { \$keep } { \$new }")
+    fun plusRetainsTheLeftFileAndMergesMapsWithRightPrecedence() = runTest {
+        val leftFile = LocalizationFile.parse($$"message = Left { VALUE() } { $value } { $keep } { $new }")
         val rightFile = LocalizationFile.parse("message = Right")
         val leftFunction = function("left")
         val rightFunction = function("right")
@@ -303,8 +303,8 @@ class ReactiveEvaluationContextTest {
     }
 
     @Test
-    fun `Convert static contexts to single-emission reactive snapshots`() = runTest {
-        val file = LocalizationFile.parse("message = { VALUE() } { \$value }")
+    fun convertStaticContextsToSingleEmissionReactiveSnapshots() = runTest {
+        val file = LocalizationFile.parse($$"message = { VALUE() } { $value }")
         val registered = function("function")
         val original = evaluationContext(file) {
             functions(mapOf("VALUE" to registered))
@@ -323,7 +323,7 @@ class ReactiveEvaluationContextTest {
     }
 
     @Test
-    fun `Convert empty static contexts without losing the file`() = runTest {
+    fun convertEmptyStaticContextsWithoutLosingTheFile() = runTest {
         val file = LocalizationFile.parse("message = Value")
         val snapshots = evaluationContext(file) {}.asReactive().asContextFlow().toList()
         assertSame(file, snapshots.single().file)
@@ -332,33 +332,31 @@ class ReactiveEvaluationContextTest {
     }
 
     @Test
-    fun `Convert string flows including empty and Unicode values`() = runTest {
+    fun convertStringFlowsIncludingEmptyAndUnicodeValues() = runTest {
         assertConversions(
-            listOf("first", "", "世界\nvalue"),
-            listOf(string("first"), string(""), string("世界\nvalue"))
+            listOf("first", "", "世界\nvalue"), listOf(string("first"), string(""), string("世界\nvalue"))
         ) {
             DefaultExprScope.string(it)
         }
     }
 
     @Test
-    fun `Convert number flows without coercing numeric types`() = runTest {
+    fun convertNumberFlowsWithoutCoercingNumericTypes() = runTest {
         val values = listOf<Number>(-7, 2.5, 9_000_000_000L)
         assertConversions(values, values.map { DefaultExprScope.number(it) }) { DefaultExprScope.number(it) }
     }
 
     @Test
-    fun `Convert boolean flows to lowercase string expressions`() = runTest {
+    fun convertBooleanFlowsToLowercaseStringExpressions() = runTest {
         assertConversions(listOf(true, false, true), listOf(string("true"), string("false"), string("true"))) {
             DefaultExprScope.bool(it)
         }
     }
 
     @Test
-    fun `Convert enum flows to lowercase names including underscores`() = runTest {
+    fun convertEnumFlowsToLowercaseNamesIncludingUnderscores() = runTest {
         assertConversions(
-            listOf(Choice.FIRST, Choice.SECOND_CHOICE),
-            listOf(string("first"), string("second_choice"))
+            listOf(Choice.FIRST, Choice.SECOND_CHOICE), listOf(string("first"), string("second_choice"))
         ) {
             DefaultExprScope.enum(it)
         }

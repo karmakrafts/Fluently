@@ -38,13 +38,13 @@ class CachedLocalizationScopeTest {
         ), { path ->
             Buffer().apply {
                 val prefix = if (path == "en.ftl") "Hello" else "Hallo"
-                writeString("message = $prefix, { \$name }!\n    .label = Label { \$name }\nother = Other { \$name }\ncounted = { COUNT() }")
+                writeString($$"message = $$prefix, { $name }!\n    .label = Label { $name }\nother = Other { $name }\ncounted = { COUNT() }")
             }
         }, backgroundScope.coroutineContext
     )
 
     @Test
-    fun `Keep callers independent after their initially equal variables diverge`() = runTest {
+    fun keepCallersIndependentAfterTheirInitiallyEqualVariablesDiverge() = runTest {
         val manager = manager()
         runCurrent()
         val scope = CachedLocalizationScope(manager, backgroundScope)
@@ -70,7 +70,7 @@ class CachedLocalizationScopeTest {
     }
 
     @Test
-    fun `Keep cached attributes independent when variables diverge`() = runTest {
+    fun keepCachedAttributesIndependentWhenVariablesDiverge() = runTest {
         val manager = manager()
         runCurrent()
         val scope = CachedLocalizationScope(manager, backgroundScope)
@@ -86,7 +86,7 @@ class CachedLocalizationScopeTest {
     }
 
     @Test
-    fun `Separate message and attribute cache entries and react to locale changes`() = runTest {
+    fun separateMessageAndAttributeCacheEntriesAndReactToLocaleChanges() = runTest {
         val manager = manager()
         runCurrent()
         val scope = CachedLocalizationScope(manager, backgroundScope)
@@ -104,7 +104,7 @@ class CachedLocalizationScopeTest {
     }
 
     @Test
-    fun `Share evaluation for equal keys while keeping different functions separate`() = runTest {
+    fun shareEvaluationForEqualKeysWhileKeepingDifferentFunctionsSeparate() = runTest {
         val manager = manager()
         runCurrent()
         val scope = CachedLocalizationScope(manager, backgroundScope)
@@ -126,7 +126,7 @@ class CachedLocalizationScopeTest {
     }
 
     @Test
-    fun `Bind callback properties and delegated accessors to changing variables`() = runTest {
+    fun bindCallbackPropertiesAndDelegatedAccessorsToChangingVariables() = runTest {
         val manager = manager()
         runCurrent()
         val scope = CachedLocalizationScope(manager, backgroundScope)

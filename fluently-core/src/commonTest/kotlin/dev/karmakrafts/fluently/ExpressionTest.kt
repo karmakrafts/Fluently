@@ -28,34 +28,34 @@ import kotlin.test.assertTrue
 
 class ExpressionTest {
     @Test
-    fun `Preserve signed numeric literals`() {
+    fun preserveSignedNumericLiterals() {
         for (number in listOf("0", "42", "-42", "3.25", "-3.25", "-9223372036854775808")) {
             assertEquals(number, LocalizationFile.parse("message = { $number }").format("message"))
         }
     }
 
     @Test
-    fun `Decode string escapes and supplementary Unicode`() {
+    fun decodeStringEscapesAndSupplementaryUnicode() {
         val file = LocalizationFile.parse("message = { \"\\u0041\\U01F600\\n\\r\\t\\\"\\\\\" }")
         assertEquals("A😀\n\r\t\"\\", file.format("message"))
     }
 
     @Test
-    fun `Decode Unicode boundaries and replace invalid scalar values`() {
+    fun decodeUnicodeBoundariesAndReplaceInvalidScalarValues() {
         val file = LocalizationFile.parse("message = { \"\\uD7FF\\uD800\\uDFFF\\uE000\\U010000\\U10FFFF\\U110000\" }")
         assertEquals("\uD7FF\uFFFD\uFFFD\uE000\uD800\uDC00\uDBFF\uDFFF\uFFFD", file.format("message"))
     }
 
     @Test
-    fun `Resolve messages attributes nested placeables and missing variables`() {
+    fun resolveMessagesAttributesNestedPlaceablesAndMissingVariables() {
         val file =
-            LocalizationFile.parse("base = Value\n    .label = Label\nmessage = { base } { base.label } { { \$name } }")
+            LocalizationFile.parse($$"base = Value\n    .label = Label\nmessage = { base } { base.label } { { $name } }")
         assertEquals("Value Label <missing:name>", file.format("message"))
         assertEquals("Value Label Ada", file.format("message") { variable("name", string("Ada")) })
     }
 
     @Test
-    fun `Reject missing message attribute and function references`() {
+    fun rejectMissingMessageAttributeAndFunctionReferences() {
         for (expression in listOf("missing", "base.missing", "MISSING()")) {
             val file = LocalizationFile.parse("base = Value\nmessage = { $expression }")
             assertFailsWith<FluentlyEvaluationException>(expression) { file.format("message") }
@@ -63,9 +63,9 @@ class ExpressionTest {
     }
 
     @Test
-    fun `Select matching string numeric and default variants`() {
+    fun selectMatchingStringNumericAndDefaultVariants() {
         val file =
-            LocalizationFile.parse("message = { \$key ->\n    [one] One\n    [-2] Negative\n   *[other] Other\n}")
+            LocalizationFile.parse($$"message = { $key ->\n    [one] One\n    [-2] Negative\n   *[other] Other\n}")
         assertEquals("One", file.format("message") { variable("key", string("one")) })
         assertEquals("Negative", file.format("message") { variable("key", number(-2)) })
         assertEquals("Other", file.format("message") { variable("key", string("unknown")) })
@@ -73,7 +73,7 @@ class ExpressionTest {
     }
 
     @Test
-    fun `Bind positional and named function arguments`() {
+    fun bindPositionalAndNamedFunctionArguments() {
         for (arguments in listOf("\"Ada\", 42", "name: \"Ada\", 42", "index: 42, name: \"Ada\"")) {
             val file = LocalizationFile.parse("message = { LABEL($arguments) }")
             assertEquals("Ada:42", file.format("message") {
@@ -83,8 +83,7 @@ class ExpressionTest {
                     action { ctx, args ->
                         string(
                             "${args.getValue("name").evaluate(ctx)}:${
-                                args.getValue("index")
-                                    .evaluate(ctx)
+                                args.getValue("index").evaluate(ctx)
                             }"
                         )
                     }
@@ -94,8 +93,8 @@ class ExpressionTest {
     }
 
     @Test
-    fun `Accept numeric variables as numeric function arguments`() {
-        val file = LocalizationFile.parse("message = { NUMBER(\$value) }")
+    fun acceptNumericVariablesAsNumericFunctionArguments() {
+        val file = LocalizationFile.parse($$"message = { NUMBER($value) }")
         assertEquals("42", file.format("message") {
             variable("value", number(42))
             function("NUMBER") {
@@ -106,7 +105,7 @@ class ExpressionTest {
     }
 
     @Test
-    fun `Validate function argument names types and excess arguments before callback`() {
+    fun validateFunctionArgumentNamesTypesAndExcessArgumentsBeforeCallback() {
         for (arguments in listOf("unknown: 1", "\"wrong type\"", "1, 2")) {
             val file = LocalizationFile.parse("message = { FUNC($arguments) }")
             assertFailsWith<FluentlyEvaluationException>(arguments) {
@@ -121,7 +120,7 @@ class ExpressionTest {
     }
 
     @Test
-    fun `Detect direct indirect and attribute reference cycles`() {
+    fun detectDirectIndirectAndAttributeReferenceCycles() {
         for (source in listOf(
             "message = { message }",
             "message = { other }\nother = { message }",
@@ -134,7 +133,7 @@ class ExpressionTest {
     }
 
     @Test
-    fun `Restore evaluation stack after failed message and attribute evaluation`() {
+    fun restoreEvaluationStackAfterFailedMessageAndAttributeEvaluation() {
         val file = LocalizationFile.parse("message = { MISSING() }\n    .label = { MISSING() }")
         val context = evaluationContext(file) {}
         assertFailsWith<FluentlyEvaluationException> { file["message"]!!.evaluate(context) }

@@ -67,14 +67,14 @@ class LocalizationManagerTest {
     }
 
     private fun TestScope.manager(
-        english: String = "message = Hello, { \$name }!\n    .label = English label",
-        german: String = "message = Hallo, { \$name }!\n    .label = German label"
+        english: String = $$"message = Hello, { $name }!\n    .label = English label",
+        german: String = $$"message = Hallo, { $name }!\n    .label = German label"
     ): LocalizationManager = LocalizationManager(bundle, testSource {
         if (it == "en_us.ftl") english else german
     }, backgroundScope.coroutineContext)
 
     @Test
-    fun `Initialize locale and expose loading state while resources are pending`() = runTest {
+    fun initializeLocaleAndExposeLoadingStateWhileResourcesArePending() = runTest {
         val ready = CompletableDeferred<Unit>()
         val manager = LocalizationManager(bundle, {
             ready.await()
@@ -94,7 +94,7 @@ class LocalizationManagerTest {
     }
 
     @Test
-    fun `React to variable and locale changes without timing delays`() = runTest {
+    fun reactToVariableAndLocaleChangesWithoutTimingDelays() = runTest {
         val manager = manager()
         runCurrent()
         val name = MutableStateFlow("World")
@@ -112,7 +112,7 @@ class LocalizationManagerTest {
     }
 
     @Test
-    fun `Preserve a locale selected before initialization`() = runTest {
+    fun preserveALocaleSelectedBeforeInitialization() = runTest {
         val manager = manager()
         manager.locale.value = "de-DE"
         runCurrent()
@@ -121,9 +121,9 @@ class LocalizationManagerTest {
     }
 
     @Test
-    fun `Fall back per message and attribute including references in the default file`() = runTest {
+    fun fallBackPerMessageAndAttributeIncludingReferencesInTheDefaultFile() = runTest {
         val manager = manager(
-            "base = English\nfallback = { base } { \$name }\nmessage = Default\n    .label = { base } label",
+            $$"base = English\nfallback = { base } { $name }\nmessage = Default\n    .label = { base } label",
             "base = German\nmessage = Translated"
         )
         manager.locale.value = "de-DE"
@@ -134,7 +134,7 @@ class LocalizationManagerTest {
     }
 
     @Test
-    fun `Return null or placeholders for missing messages and attributes`() = runTest {
+    fun returnNullOrPlaceholdersForMissingMessagesAndAttributes() = runTest {
         val manager = manager()
         runCurrent()
         val context = reactiveEvaluationContext(manager.currentLocalizations) {}
@@ -149,15 +149,14 @@ class LocalizationManagerTest {
     }
 
     @Test
-    fun `Overlay global variables and functions with per-call context`() = runTest {
-        val manager =
-            LocalizationManager(
-                bundle, testSource { "message = { LABEL() } { \$name } { \$suffix }" }, backgroundScope.coroutineContext
-            ) {
-                variable("name", string("Global"))
-                variable("suffix", string("!"))
-                function("LABEL") { action { _, _ -> string("Global label") } }
-            }
+    fun overlayGlobalVariablesAndFunctionsWithPerCallContext() = runTest {
+        val manager = LocalizationManager(
+            bundle, testSource { $$"message = { LABEL() } { $name } { $suffix }" }, backgroundScope.coroutineContext
+        ) {
+            variable("name", string("Global"))
+            variable("suffix", string("!"))
+            function("LABEL") { action { _, _ -> string("Global label") } }
+        }
         runCurrent()
         assertEquals("Global label Global !", manager.format("message").first())
         assertEquals("Local label Ada !", manager.format("message") {
@@ -168,14 +167,14 @@ class LocalizationManagerTest {
     }
 
     @Test
-    fun `Do not mask evaluation errors as missing entries`() = runTest {
+    fun doNotMaskEvaluationErrorsAsMissingEntries() = runTest {
         val manager = manager("message = { UNKNOWN() }")
         runCurrent()
         assertFailsWith<FluentlyEvaluationException> { manager.formatOrNull("message").first() }
     }
 
     @Test
-    fun `Format through delegated accessors with explicit and built contexts`() = runTest {
+    fun formatThroughDelegatedAccessorsWithExplicitAndBuiltContexts() = runTest {
         val manager = manager("message = Value\n    .label = Label")
         runCurrent()
         val context = reactiveEvaluationContext(manager.currentLocalizations) {}
@@ -194,7 +193,7 @@ class LocalizationManagerTest {
     }
 
     @Test
-    fun `Reload default locale resources without changing locale`() = runTest {
+    fun reloadDefaultLocaleResourcesWithoutChangingLocale() = runTest {
         var text = "Before"
         var loads = 0
         val manager = LocalizationManager(bundle, testSource {
@@ -212,7 +211,7 @@ class LocalizationManagerTest {
     }
 
     @Test
-    fun `Reload both selected locale and default fallback resources`() = runTest {
+    fun reloadBothSelectedLocaleAndDefaultFallbackResources() = runTest {
         var text = "Before"
         val manager = LocalizationManager(bundle, testSource {
             if (it == "en_us.ftl") "fallback = $text" else "message = $text"
@@ -227,7 +226,7 @@ class LocalizationManagerTest {
     }
 
     @Test
-    fun `Cancel obsolete locale loads when selection changes`() = runTest {
+    fun cancelObsoleteLocaleLoadsWhenSelectionChanges() = runTest {
         val pending = CompletableDeferred<Unit>()
         var cancelled = false
         val manager = LocalizationManager(bundle, { path ->
@@ -251,7 +250,7 @@ class LocalizationManagerTest {
     }
 
     @Test
-    fun `Update loaded resources and available locales when bundle changes`() = runTest {
+    fun updateLoadedResourcesAndAvailableLocalesWhenBundleChanges() = runTest {
         val bundles = MutableStateFlow(bundle)
         val manager = LocalizationManager(bundles, testSource { "message = $it" }, backgroundScope.coroutineContext)
         runCurrent()

@@ -24,7 +24,7 @@ import kotlin.test.assertNull
 
 class FluentParserTest {
     @Test
-    fun `Parse example code`() {
+    fun parseExampleCode() {
         val entries = parseFluent(FLUENT_EXAMPLE).entry()
         assertEquals(9, entries.size)
         assertEquals(2, entries.count { it.COMMENT() != null })
@@ -33,7 +33,7 @@ class FluentParserTest {
     }
 
     @Test
-    fun `Parse empty resources and comments`() {
+    fun parseEmptyResourcesAndComments() {
         for (source in listOf("", "\n\n", "#\n##\n###", "# Comment\n## Group\n### Resource\n")) {
             val file = parseFluent(source)
             assertEquals(if ('#' in source) 3 else 0, file.entry().size, source)
@@ -41,7 +41,7 @@ class FluentParserTest {
     }
 
     @Test
-    fun `Preserve message text and entry boundaries`() {
+    fun preserveMessageTextAndEntryBoundaries() {
         val entries = parseFluent("hello = Hello, 世界!\nnext = Goodbye").entry()
         assertEquals(listOf("hello", "next"), entries.map { it.message()!!.IDENT().text })
         assertEquals("Hello, 世界!", entries[0].message()!!.pattern()!!.text)
@@ -49,7 +49,7 @@ class FluentParserTest {
     }
 
     @Test
-    fun `Parse terms and attributes`() {
+    fun parseTermsAndAttributes() {
         val entries = parseFluent("-brand = Brand\n    .gender = feminine\nbutton =\n    .label = Open").entry()
         val term = assertNotNull(entries[0].term())
         assertEquals("brand", term.IDENT().text)
@@ -62,7 +62,7 @@ class FluentParserTest {
     }
 
     @Test
-    fun `Preserve valueless entry extension`() {
+    fun preserveValuelessEntryExtension() {
         val entries = parseFluent("message\n-term\nwith-attribute = Value\n    .empty").entry()
         assertNull(entries[0].message()!!.pattern())
         assertNull(entries[1].term()!!.pattern())
@@ -70,7 +70,7 @@ class FluentParserTest {
     }
 
     @Test
-    fun `Parse multiline patterns with LF and CRLF`() {
+    fun parseMultilinePatternsWithLfAndCrlf() {
         for (newline in listOf("\n", "\r\n")) {
             val source = "message = First\n    Second\n    Third\nnext = Last".replace("\n", newline)
             val entries = parseFluent(source).entry()
@@ -82,12 +82,23 @@ class FluentParserTest {
     }
 
     @Test
-    fun `Parse inline expressions`() {
+    fun parseInlineExpressions() {
         val expressions = listOf(
-            "\$name", "message", "message.attribute", "-term", "-term.attribute",
-            "-42", "3.14", "\"\"", "\"Hello {world}\"", "NUMBER(\$value)",
-            "-term(case: \"accusative\")", "FUNC()", "FUNC(1, 2,)", "{ \$nested }",
-            "FUNC(option: \$value)"
+            $$"$name",
+            "message",
+            "message.attribute",
+            "-term",
+            "-term.attribute",
+            "-42",
+            "3.14",
+            "\"\"",
+            "\"Hello {world}\"",
+            $$"NUMBER($value)",
+            "-term(case: \"accusative\")",
+            "FUNC()",
+            "FUNC(1, 2,)",
+            $$"{ $nested }",
+            $$"FUNC(option: $value)"
         )
         for (expression in expressions) {
             val pattern = parseFluent("message = { $expression }").entry().single().message()!!.pattern()!!
@@ -97,10 +108,16 @@ class FluentParserTest {
     }
 
     @Test
-    fun `Preserve positional and named argument structure`() {
-        val source = "message = { FUNC(\$value, -2.5, option: \"long\", dynamic: \$setting,) }"
-        val expression = parseFluent(source).entry().single().message()!!.pattern()!!
-            .patternElement().single().inlinePlaceable()!!.inlineExpression()!!
+    fun preservePositionalAndNamedArgumentStructure() {
+        val source = $$"message = { FUNC($value, -2.5, option: \"long\", dynamic: $setting,) }"
+        val expression = parseFluent(source).entry()
+            .single()
+            .message()!!
+            .pattern()!!
+            .patternElement()
+            .single()
+            .inlinePlaceable()!!
+            .inlineExpression()!!
         val function = assertNotNull(expression.functionReference())
         assertEquals("FUNC", function.IDENT().text)
         val arguments = function.callArguments().argumentList()!!.argument()
@@ -118,8 +135,8 @@ class FluentParserTest {
     }
 
     @Test
-    fun `Parse block placeables and resume text afterwards`() {
-        val source = "message =\n    { \$name } suffix\nnext = Last"
+    fun parseBlockPlaceablesAndResumeTextAfterwards() {
+        val source = $$"message =\n    { $name } suffix\nnext = Last"
         val entries = parseFluent(source).entry()
         assertEquals(2, entries.size)
         val elements = entries[0].message()!!.pattern()!!.patternElement()
@@ -129,10 +146,10 @@ class FluentParserTest {
     }
 
     @Test
-    fun `Parse select variants and default in either position`() {
+    fun parseSelectVariantsAndDefaultInEitherPosition() {
         for (variants in listOf("    [one] One\n   *[other] Other", "   *[other] Other\n    [1] One")) {
             for (newline in listOf("\n", "\r\n")) {
-                val source = "message = { \$count ->\n$variants\n}".replace("\n", newline)
+                val source = $$"message = { $count ->\n$$variants\n}".replace("\n", newline)
                 val message = parseFluent(source).entry().single().message()!!
                 val select = message.pattern()!!.patternElement().single().inlinePlaceable()!!.selectExpression()!!
                 assertEquals("count", select.inlineExpression().variableReference()!!.IDENT().text)
@@ -143,14 +160,21 @@ class FluentParserTest {
     }
 
     @Test
-    fun `Reject malformed expressions and incomplete resources`() {
+    fun rejectMalformedExpressionsAndIncompleteResources() {
         val sources = listOf(
-            "message = { }", "message = { \$ }", "message = { \$name", "message = stray }",
-            "message = { 1. }", "message = { FUNC(,) }", "message = { FUNC(1,,2) }",
-            "message = { \"unterminated }", "message = { \"line\nbreak\" }",
-            "message = { \"bad\\q\" }", "message = { \"bad\\u123\" }",
-            "message = { \$n ->\n    [one] One\n}",
-            "message = { \$n ->\n   *[one] One\n   *[other] Other\n}",
+            "message = { }",
+            "message = { $ }",
+            $$"message = { $name",
+            "message = stray }",
+            "message = { 1. }",
+            "message = { FUNC(,) }",
+            "message = { FUNC(1,,2) }",
+            "message = { \"unterminated }",
+            "message = { \"line\nbreak\" }",
+            "message = { \"bad\\q\" }",
+            "message = { \"bad\\u123\" }",
+            $$"message = { $n ->\n    [one] One\n}",
+            $$"message = { $n ->\n   *[one] One\n   *[other] Other\n}",
             "message = Value\n@invalid"
         )
         for (source in sources) {

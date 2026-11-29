@@ -137,8 +137,7 @@ internal class ExprParser(
         if (context.expandTerms) {
             return listOf(
                 expandElement(
-                    TermReference(TokenRange.fromContext(ctx), name, attribute, arguments),
-                    emptyMap()
+                    TermReference(TokenRange.fromContext(ctx), name, attribute, arguments), emptyMap()
                 ) as Expr
             )
         }

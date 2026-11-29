@@ -23,8 +23,8 @@ import kotlin.test.assertFailsWith
 
 class FluentLexerTest {
     @Test
-    fun `Hide expression whitespace but preserve pattern whitespace`() {
-        val tokens = tokenizeFluent("message = A { \$name } B").tokens
+    fun hideExpressionWhitespaceButPreservePatternWhitespace() {
+        val tokens = tokenizeFluent($$"message = A { $name } B").tokens
         val spaces = tokens.filter { it.type == FluentLexer.Tokens.WS }
         assertEquals(3, spaces.size)
         assertEquals(List(3) { Token.HIDDEN_CHANNEL }, spaces.map { it.channel })
@@ -36,7 +36,7 @@ class FluentLexerTest {
     }
 
     @Test
-    fun `Tokenize comments with and without content`() {
+    fun tokenizeCommentsWithAndWithoutContent() {
         val source = "#\n##\n###\n# Comment\n## Group\n### Resource"
         assertEquals(source.lines(), tokenizeFluent(source).tokens.filter {
             it.type == FluentLexer.Tokens.COMMENT
@@ -44,15 +44,15 @@ class FluentLexerTest {
     }
 
     @Test
-    fun `Restore value mode after nested placeables`() {
-        val tokens = tokenizeFluent("message = { { \$name } } tail").tokens
+    fun restoreValueModeAfterNestedPlaceables() {
+        val tokens = tokenizeFluent($$"message = { { $name } } tail").tokens
         assertEquals(2, tokens.count { it.type == FluentLexer.Tokens.L_BRACE })
         assertEquals(2, tokens.count { it.type == FluentLexer.Tokens.R_BRACE })
         assertEquals("tail", tokens.filter { it.type == FluentLexer.Tokens.TEXT_CHAR }.joinToString("") { it.text!! })
     }
 
     @Test
-    fun `Tokenize string escapes without interpreting their text`() {
+    fun tokenizeStringEscapesWithoutInterpretingTheirText() {
         val source = "message = { \"\\u0041\\U01F600\\n\\r\\t\\\"\\\\\" }"
         val tokens = tokenizeFluent(source).tokens
         assertEquals(listOf("\\u0041", "\\U01F600"), tokens.filter {
@@ -65,14 +65,14 @@ class FluentLexerTest {
     }
 
     @Test
-    fun `Reject line breaks and malformed escapes in strings`() {
+    fun rejectLineBreaksAndMalformedEscapesInStrings() {
         for (text in listOf("line\nbreak", "line\r\nbreak", "\\q", "\\u123", "\\U12345")) {
             assertFailsWith<AssertionError>(text) { tokenizeFluent("message = { \"$text\" }") }
         }
     }
 
     @Test
-    fun `Do not treat closing braces as pattern text`() {
+    fun doNotTreatClosingBracesAsPatternText() {
         val tokens = tokenizeFluent("message = stray }").tokens
         assertEquals(0, tokens.count { it.type == FluentLexer.Tokens.TEXT_CHAR && it.text == "}" })
         assertEquals(1, tokens.count { it.type == FluentLexer.Tokens.ERROR && it.text == "}" })

@@ -97,7 +97,7 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Read minimal bundle with default schema and empty collections`() {
+    fun readMinimalBundleWithDefaultSchemaAndEmptyCollections() {
         val bundle = LocalizationBundle.fromJsonString("""{"default_locale":"en"}""")
         assertEquals(LocalizationBundle.VERSION, bundle.version)
         assertEquals("en", bundle.defaultLocale)
@@ -110,7 +110,7 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Read entry metadata and all default value types`() {
+    fun readEntryMetadataAndAllDefaultValueTypes() {
         val bundle = bundle()
         assertEquals(setOf("en-US", "de"), bundle.locales)
         assertEquals("English (US)", bundle.getLocaleName("en-US"))
@@ -121,14 +121,14 @@ class LocalizationBundleTest {
         assertEquals(DefaultValue.DoubleValue(1.5), bundle.defaults["ratio"])
         assertEquals(DefaultValue.BoolValue(true), bundle.defaults["enabled"])
         assertEquals(DefaultValue.BoolValue(false), bundle.defaults["disabled"])
-        val german = bundle.entries.getValue("de")
-        assertEquals("locales/de.ftl", german.path)
-        assertTrue(german.defaults.isEmpty())
-        assertEquals(listOf("de-DE", "shared-alias"), german.aliases)
+        (val path, val defaults, val aliases) = bundle.entries.getValue("de")
+        assertEquals("locales/de.ftl", path)
+        assertTrue(defaults.isEmpty())
+        assertEquals(listOf("de-DE", "shared-alias"), aliases)
     }
 
     @Test
-    fun `Exact locale wins over earlier alias and aliases resolve in entry order`() {
+    fun exactLocaleWinsOverEarlierAliasAndAliasesResolveInEntryOrder() {
         val bundle = bundle()
         assertEquals("de", bundle.findClosestLocale("de"))
         assertSame(bundle.entries["de"], bundle.findClosestEntry("de"))
@@ -141,7 +141,7 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Closest entry uses exact alias and default fallback`() {
+    fun closestEntryUsesExactAliasAndDefaultFallback() {
         val bundle = bundle()
         assertSame(bundle.entries["de"], bundle.getClosestEntryOrDefault("de"))
         assertSame(bundle.entries["de"], bundle.getClosestEntryOrDefault("de-DE"))
@@ -149,11 +149,10 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Default locale may itself be an alias`() {
+    fun defaultLocaleMayItselfBeAnAlias() {
         val bundle = LocalizationBundle.fromJsonString(
             bundleJson.replace(
-                "\"default_locale\": \"en-US\"",
-                "\"default_locale\": \"en\""
+                "\"default_locale\": \"en-US\"", "\"default_locale\": \"en\""
             )
         )
         assertSame(bundle.entries["en-US"], bundle.getClosestEntryOrDefault("fr"))
@@ -166,7 +165,7 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Missing fallback throws bundle exception without requesting a resource`() {
+    fun missingFallbackThrowsBundleExceptionWithoutRequestingAResource() {
         val bundle = LocalizationBundle.fromJsonString("""{"default_locale":"missing"}""")
         val exception = assertFailsWith<FluentlyBundleException> {
             bundle.getClosestEntryOrDefault("fr")
@@ -191,18 +190,17 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Valid requested entry does not require a valid default locale`() {
+    fun validRequestedEntryDoesNotRequireAValidDefaultLocale() {
         val bundle = LocalizationBundle.fromJsonString(
             bundleJson.replace(
-                "\"default_locale\": \"en-US\"",
-                "\"default_locale\": \"missing\""
+                "\"default_locale\": \"en-US\"", "\"default_locale\": \"missing\""
             )
         )
         assertSame(bundle.entries["de"], bundle.getClosestEntryOrDefault("de-DE"))
     }
 
     @Test
-    fun `Reject unsupported schema versions`() {
+    fun rejectUnsupportedSchemaVersions() {
         for (version in listOf(-1, 0, LocalizationBundle.VERSION + 1)) {
             assertFailsWith<FluentlyBundleException> {
                 LocalizationBundle.fromJsonString("""{"version":$version,"default_locale":"en"}""")
@@ -211,7 +209,7 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Reject malformed incomplete and unknown default type JSON`() {
+    fun rejectMalformedIncompleteAndUnknownDefaultTypeJson() {
         for (json in listOf(
             "{",
             "{}",
@@ -223,7 +221,7 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `JSON string and source sink round trips preserve metadata and defaults`() {
+    fun jsonStringAndSourceSinkRoundTripsPreserveMetadataAndDefaults() {
         val bundle = bundle()
         assertEquals(bundle, LocalizationBundle.fromJsonString(bundle.toJsonString()))
         val buffer = Buffer()
@@ -232,7 +230,7 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Load alias and fallback using resolved resource paths`() {
+    fun loadAliasAndFallbackUsingResolvedResourcePaths() {
         val bundle = bundle()
         val paths = mutableListOf<String>()
         for (locale in listOf("de-DE", "fr", "en-US")) {
@@ -246,7 +244,7 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Entry defaults override bundle defaults which override initializer variables`() {
+    fun entryDefaultsOverrideBundleDefaultsWhichOverrideInitializerVariables() {
         val file = bundle().loadDefaultLocale({
             source(
                 $$"""
@@ -265,7 +263,7 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Entry defaults do not leak between loaded locales`() {
+    fun entryDefaultsDoNotLeakBetweenLoadedLocales() {
         val bundle = bundle()
         val english = bundle.loadLocale("en", { source($$"message = {$shared}") })
         val german = bundle.loadLocale("de", { source($$"message = {$shared}") })
@@ -275,7 +273,7 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Load closes resource on success and initialization failure`() {
+    fun loadClosesResourceOnSuccessAndInitializationFailure() {
         val bundle = bundle()
         val success = TrackingSource("message = Hello")
         assertEquals("Hello", bundle.loadDefaultLocale({ success.buffered() }).format("message"))
@@ -290,7 +288,7 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Resource provider failures propagate unchanged`() {
+    fun resourceProviderFailuresPropagateUnchanged() {
         val expected = IllegalStateException("resource unavailable")
         assertSame(expected, assertFailsWith<IllegalStateException> {
             bundle().loadDefaultLocale({ throw expected })
@@ -301,7 +299,7 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Suspend loader waits for resource and applies the same default precedence`() {
+    fun suspendLoaderWaitsForResourceAndAppliesTheSameDefaultPrecedence() {
         val bundle = bundle()
         var pending: Continuation<kotlinx.io.Source>? = null
         var outcome: Result<LocalizationFile>? = null
@@ -334,7 +332,7 @@ class LocalizationBundleTest {
     }
 
     @Test
-    fun `Suspend default loader uses fallback defaults and closes on initialization failure`() {
+    fun suspendDefaultLoaderUsesFallbackDefaultsAndClosesOnInitializationFailure() {
         val bundle = bundle()
         val paths = mutableListOf<String>()
         val file = runSuspend {
