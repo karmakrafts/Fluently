@@ -23,103 +23,124 @@ import kotlinx.coroutines.launch
 import kotlin.reflect.KMutableProperty0
 import kotlin.reflect.KMutableProperty1
 
-interface LocalizationScope {
-    val localizationManager: LocalizationManager
-    val coroutineScope: CoroutineScope
+public interface LocalizationScope {
+    public val localizationManager: LocalizationManager
+    public val coroutineScope: CoroutineScope
 
-    fun format(name: String, context: ReactiveEvaluationContext): Flow<String>
-    fun format(name: String, attribName: String, context: ReactiveEvaluationContext): Flow<String>
+    public fun format(name: String, context: ReactiveEvaluationContext): Flow<String>
+    public fun format(name: String, attribName: String, context: ReactiveEvaluationContext): Flow<String>
 }
 
-fun LocalizationScope.format( // @formatter:off
+public fun LocalizationScope.format( // @formatter:off
     name: String,
     context: ReactiveEvaluationContext,
     callback: (String) -> Unit
-) = coroutineScope.launch { // @formatter:on
-    format(name, context).collect(callback)
-}
-
-fun LocalizationScope.format( // @formatter:off
-    name: String,
-    context: ReactiveEvaluationContext,
-    property: KMutableProperty0<String>
-) = coroutineScope.launch { // @formatter:on
-    format(name, context).collect(property::set)
-}
-
-context(instance: T) fun <T> LocalizationScope.format( // @formatter:off
-    name: String,
-    context: ReactiveEvaluationContext,
-    property: KMutableProperty1<T, String>
-) = coroutineScope.launch { // @formatter:on
-    format(name, context).collect { text ->
-        property.set(instance, text)
+) { // @formatter:on
+    coroutineScope.launch {
+        format(name, context).collect(callback)
     }
 }
 
-inline fun LocalizationScope.format( // @formatter:off
+public fun LocalizationScope.format( // @formatter:off
+    name: String,
+    context: ReactiveEvaluationContext,
+    property: KMutableProperty0<String>
+) { // @formatter:on
+    coroutineScope.launch {
+        format(name, context).collect(property::set)
+    }
+}
+
+context(instance: T)
+public fun <T> LocalizationScope.format( // @formatter:off
+    name: String,
+    context: ReactiveEvaluationContext,
+    property: KMutableProperty1<T, String>
+) { // @formatter:on
+    coroutineScope.launch {
+        format(name, context).collect { text ->
+            property.set(instance, text)
+        }
+    }
+}
+
+public inline fun LocalizationScope.format( // @formatter:off
     name: String,
     crossinline contextInit: ReactiveEvaluationContextSpec = {}
 ): Flow<String> { // @formatter:on
     return format(name, reactiveEvaluationContext(localizationManager.currentLocalizations, contextInit))
 }
 
-inline fun LocalizationScope.format( // @formatter:off
+public inline fun LocalizationScope.format( // @formatter:off
     name: String,
     crossinline contextInit: ReactiveEvaluationContextSpec = {},
     noinline callback: (String) -> Unit
-) = coroutineScope.launch { // @formatter:on
-    format(name, contextInit).collect(callback)
-}
-
-inline fun LocalizationScope.format( // @formatter:off
-    name: String,
-    crossinline contextInit: ReactiveEvaluationContextSpec = {},
-    property: KMutableProperty0<String>
-) = coroutineScope.launch { // @formatter:on
-    format(name, contextInit).collect(property::set)
-}
-
-inline context(instance: T) fun <T> LocalizationScope.format( // @formatter:off
-    name: String,
-    crossinline contextInit: ReactiveEvaluationContextSpec = {},
-    property: KMutableProperty1<T, String>
-) = coroutineScope.launch { // @formatter:on
-    format(name, contextInit).collect { text ->
-        property.set(instance, text)
+) { // @formatter:on
+    coroutineScope.launch {
+        format(name, contextInit).collect(callback)
     }
 }
 
-fun LocalizationScope.format( // @formatter:off
+public inline fun LocalizationScope.format( // @formatter:off
+    name: String,
+    crossinline contextInit: ReactiveEvaluationContextSpec = {},
+    property: KMutableProperty0<String>
+) { // @formatter:on
+    coroutineScope.launch {
+        format(name, contextInit).collect(property::set)
+    }
+}
+
+context(instance: T)
+public inline fun <T> LocalizationScope.format( // @formatter:off
+    name: String,
+    crossinline contextInit: ReactiveEvaluationContextSpec = {},
+    property: KMutableProperty1<T, String>
+) { // @formatter:on
+    coroutineScope.launch {
+        format(name, contextInit).collect { text ->
+            property.set(instance, text)
+        }
+    }
+}
+
+public fun LocalizationScope.format( // @formatter:off
     name: String,
     attribName: String,
     context: ReactiveEvaluationContext,
     callback: (String) -> Unit
-) = coroutineScope.launch { // @formatter:on
-    format(name, attribName, context).collect(callback)
+) { // @formatter:on
+    coroutineScope.launch {
+        format(name, attribName, context).collect(callback)
+    }
 }
 
-fun LocalizationScope.format( // @formatter:off
+public fun LocalizationScope.format( // @formatter:off
     name: String,
     attribName: String,
     context: ReactiveEvaluationContext,
     property: KMutableProperty0<String>
-) = coroutineScope.launch { // @formatter:on
-    format(name, attribName, context).collect(property::set)
+) { // @formatter:on
+    coroutineScope.launch {
+        format(name, attribName, context).collect(property::set)
+    }
 }
 
-context(instance: T) fun <T> LocalizationScope.format( // @formatter:off
+context(instance: T)
+public fun <T> LocalizationScope.format( // @formatter:off
     name: String,
     attribName: String,
     context: ReactiveEvaluationContext,
     property: KMutableProperty1<T, String>
-) = coroutineScope.launch { // @formatter:on
-    format(name, attribName, context).collect { text ->
-        property.set(instance, text)
+) { // @formatter:on
+    coroutineScope.launch {
+        format(name, attribName, context).collect { text ->
+            property.set(instance, text)
+        }
     }
 }
 
-inline fun LocalizationScope.format( // @formatter:off
+public inline fun LocalizationScope.format( // @formatter:off
     name: String,
     attribName: String,
     crossinline contextInit: ReactiveEvaluationContextSpec = {}
@@ -129,47 +150,54 @@ inline fun LocalizationScope.format( // @formatter:off
     )
 }
 
-inline fun LocalizationScope.format( // @formatter:off
+public inline fun LocalizationScope.format( // @formatter:off
     name: String,
     attribName: String,
     crossinline contextInit: ReactiveEvaluationContextSpec = {},
     noinline callback: (String) -> Unit
-) = coroutineScope.launch { // @formatter:on
-    format(name, attribName, contextInit).collect(callback)
+) { // @formatter:on
+    coroutineScope.launch {
+        format(name, attribName, contextInit).collect(callback)
+    }
 }
 
-inline fun LocalizationScope.format( // @formatter:off
+public inline fun LocalizationScope.format( // @formatter:off
     name: String,
     attribName: String,
     crossinline contextInit: ReactiveEvaluationContextSpec,
     property: KMutableProperty0<String>
-) = coroutineScope.launch { // @formatter:on
-    format(name, attribName, contextInit).collect(property::set)
+) { // @formatter:on
+    coroutineScope.launch {
+        format(name, attribName, contextInit).collect(property::set)
+    }
 }
 
-inline context(instance: T) fun <T> LocalizationScope.format( // @formatter:off
+context(instance: T)
+public inline fun <T> LocalizationScope.format( // @formatter:off
     name: String,
     attribName: String,
     crossinline contextInit: ReactiveEvaluationContextSpec = {},
     property: KMutableProperty1<T, String>
-) = coroutineScope.launch { // @formatter:on
-    format(name, attribName, contextInit).collect { text ->
-        property.set(instance, text)
+) { // @formatter:on
+    coroutineScope.launch {
+        format(name, attribName, contextInit).collect { text ->
+            property.set(instance, text)
+        }
     }
 }
 
-fun LocalizationScope.formatting(context: ReactiveEvaluationContext): Accessor<Flow<String>> =
+public fun LocalizationScope.formatting(context: ReactiveEvaluationContext): Accessor<Flow<String>> =
     Accessor { format(it, context) }
 
-inline fun LocalizationScope.formatting(crossinline contextInit: ReactiveEvaluationContextSpec = {}): Accessor<Flow<String>> =
+public inline fun LocalizationScope.formatting(crossinline contextInit: ReactiveEvaluationContextSpec = {}): Accessor<Flow<String>> =
     Accessor { format(it, contextInit) }
 
-fun LocalizationScope.formatting(entryName: String, context: ReactiveEvaluationContext): Accessor<Flow<String>> =
+public fun LocalizationScope.formatting(entryName: String, context: ReactiveEvaluationContext): Accessor<Flow<String>> =
     Accessor { attribName ->
         format(entryName, attribName, context)
     }
 
-inline fun LocalizationScope.formatting(
+public inline fun LocalizationScope.formatting(
     entryName: String, crossinline contextInit: ReactiveEvaluationContextSpec = {}
 ): Accessor<Flow<String>> = Accessor { attribName ->
     format(entryName, attribName, contextInit)

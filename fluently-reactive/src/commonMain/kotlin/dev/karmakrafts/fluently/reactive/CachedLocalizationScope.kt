@@ -27,7 +27,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 @OptIn(ExperimentalCoroutinesApi::class)
-open class CachedLocalizationScope( // @formatter:off
+public open class CachedLocalizationScope( // @formatter:off
     override val localizationManager: LocalizationManager,
     override val coroutineScope: CoroutineScope = CoroutineScope(localizationManager.coroutineContext)
 ) : LocalizationScope { // @formatter:on

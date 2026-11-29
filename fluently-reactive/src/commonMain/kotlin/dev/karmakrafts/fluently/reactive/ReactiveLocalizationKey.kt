@@ -31,16 +31,16 @@ internal data class ReactiveLocalizationKey( // @formatter:off
 ) { // @formatter:on
     companion object {
         fun fromContext(name: String, context: ReactiveEvaluationContext): Flow<ReactiveLocalizationKey> {
-            return context.asContextFlow().mapLatest { context ->
-                ReactiveLocalizationKey(name, null, context.functions, context.variables)
+            return context.asContextFlow().mapLatest { (val functions, val variables) ->
+                ReactiveLocalizationKey(name, null, functions, variables)
             }
         }
 
         fun fromContext(
             name: String, attribName: String, context: ReactiveEvaluationContext
         ): Flow<ReactiveLocalizationKey> {
-            return context.asContextFlow().mapLatest { context ->
-                ReactiveLocalizationKey(name, attribName, context.functions, context.variables)
+            return context.asContextFlow().mapLatest { (val functions, val variables) ->
+                ReactiveLocalizationKey(name, attribName, functions, variables)
             }
         }
     }

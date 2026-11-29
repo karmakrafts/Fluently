@@ -46,7 +46,7 @@ import kotlin.coroutines.CoroutineContext
  * @throws [NullPointerException] when the one of the bundle's Fluent files does not
  *  exist within the current classpath.
  */
-fun LocalizationManager.Companion.fromResources(
+public fun LocalizationManager.Companion.fromResources(
     bundle: Flow<LocalizationBundle>,
     coroutineContext: CoroutineContext,
     globalContextInit: EvaluationContextBuilder.() -> Unit = {}
@@ -78,7 +78,7 @@ fun LocalizationManager.Companion.fromResources(
  * @throws [NullPointerException] when the `languages.json` or one of the bundle's
  *  Fluent files does not exist witih the current classpath.
  */
-fun LocalizationManager.Companion.fromResources( // @formatter:off
+public fun LocalizationManager.Companion.fromResources( // @formatter:off
     basePath: String,
     coroutineContext: CoroutineContext,
     globalContextInit: EvaluationContextBuilder.() -> Unit = {}

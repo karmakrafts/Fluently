@@ -38,7 +38,6 @@ import kotlinx.coroutines.launch
 import kotlinx.io.Source
 import kotlin.coroutines.CoroutineContext
 
-@OptIn(ExperimentalCoroutinesApi::class)
 /**
  * Manages reactive localization loading and formatting.
  *
@@ -69,20 +68,21 @@ import kotlin.coroutines.CoroutineContext
  * @property globalContextInit Initializes a global evaluation context shared by all formatting operations.
  *  This is invoked whenever a localization file is loaded.
  */
-class LocalizationManager( // @formatter:off
-    val bundle: Flow<LocalizationBundle>,
-    val resourceProvider: suspend (String) -> Source,
-    val coroutineContext: CoroutineContext,
-    val globalContextInit: EvaluationContextSpec = {}
+@OptIn(ExperimentalCoroutinesApi::class)
+public class LocalizationManager( // @formatter:off
+    public val bundle: Flow<LocalizationBundle>,
+    public val resourceProvider: suspend (String) -> Source,
+    public val coroutineContext: CoroutineContext,
+    public val globalContextInit: EvaluationContextSpec = {}
 ) { // @formatter:on
     /** Companion for extension injection. */
-    companion object; // For injecting extensions
+    public companion object; // For injecting extensions
 
     /**
      * Creates a manager with a static [bundle].
      * For ABI compatibility with 1.3.X and earlier.
      */
-    constructor(
+    public constructor(
         bundle: LocalizationBundle,
         resourceProvider: suspend (String) -> Source,
         coroutineContext: CoroutineContext,
@@ -96,7 +96,7 @@ class LocalizationManager( // @formatter:off
      * All locale codes available in the current [bundle].
      * Emits a new set when the bundle changes.
      */
-    val locales: StateFlow<Set<String>> = bundle.mapLatest { bundle ->
+    public val locales: StateFlow<Set<String>> = bundle.mapLatest { bundle ->
         bundle.locales
     }.stateIn(coroutineScope, SharingStarted.Eagerly, emptySet())
 
@@ -104,7 +104,7 @@ class LocalizationManager( // @formatter:off
      * Localizations loaded for the bundle's default locale.
      * This is used as a fallback when a message is missing in the current locale.
      */
-    val defaultLocalizations: StateFlow<LocalizationFile> = bundle.mapLatest { bundle ->
+    public val defaultLocalizations: StateFlow<LocalizationFile> = bundle.mapLatest { bundle ->
         bundle.loadDefaultLocaleSuspend(resourceProvider, globalContextInit)
     }.stateIn(coroutineScope, SharingStarted.Eagerly, LocalizationFile.empty)
 
@@ -112,7 +112,7 @@ class LocalizationManager( // @formatter:off
      * The currently selected locale. If not set explicitly, it will initialize
      * to the bundle's default locale the first time it becomes available.
      */
-    val locale: MutableStateFlow<String?> = MutableStateFlow<String?>(null).apply {
+    public val locale: MutableStateFlow<String?> = MutableStateFlow<String?>(null).apply {
         coroutineScope.launch { // @formatter:off
             bundle.mapLatest { bundle -> bundle.defaultLocale }
                 .distinctUntilChanged()
@@ -127,14 +127,14 @@ class LocalizationManager( // @formatter:off
      * Localizations loaded for the [locale] currently selected.
      * Falls back to [LocalizationFile.empty] until the data is loaded.
      */
-    val currentLocalizations: StateFlow<LocalizationFile> =
+    public val currentLocalizations: StateFlow<LocalizationFile> =
         combine(bundle, locale.filterNotNull(), defaultLocalizations) { bundle, locale, defaultLocalizations ->
             if (locale == bundle.defaultLocale) return@combine defaultLocalizations
             bundle.loadLocaleSuspend(locale, resourceProvider, globalContextInit)
         }.stateIn(coroutineScope, SharingStarted.Eagerly, LocalizationFile.empty)
 
     /** True while [currentLocalizations] has not finished loading. */
-    val isLoading: StateFlow<Boolean> = currentLocalizations.mapLatest { file ->
+    public val isLoading: StateFlow<Boolean> = currentLocalizations.mapLatest { file ->
         file === LocalizationFile.empty
     }.stateIn(coroutineScope, SharingStarted.Eagerly, true)
 
@@ -142,7 +142,7 @@ class LocalizationManager( // @formatter:off
      * Formats a message by name with the supplied reactive [context].
      * Returns null if the message is not found in both current and default localizations.
      */
-    fun formatOrNull( // @formatter:off
+    public fun formatOrNull( // @formatter:off
         name: String,
         context: ReactiveEvaluationContext
     ): Flow<String?> {
@@ -156,7 +156,7 @@ class LocalizationManager( // @formatter:off
      * Formats a message by name with a lazily built reactive context.
      * [contextInit] is invoked each time a localization file is used to build the context.
      */
-    inline fun formatOrNull( // @formatter:off
+    public inline fun formatOrNull( // @formatter:off
         name: String,
         crossinline contextInit: ReactiveEvaluationContextSpec = {}
     ): Flow<String?> {
@@ -167,7 +167,7 @@ class LocalizationManager( // @formatter:off
      * Formats a message attribute by [name] and [attribName] with the supplied reactive [context].
      * Returns null if the attribute is not found in both current and default localizations.
      */
-    fun formatOrNull( // @formatter:off
+    public fun formatOrNull( // @formatter:off
         name: String,
         attribName: String,
         context: ReactiveEvaluationContext
@@ -182,7 +182,7 @@ class LocalizationManager( // @formatter:off
      * Formats a message attribute with a lazily built reactive context.
      * [contextInit] is invoked each time a localization file is used to build the context.
      */
-    inline fun formatOrNull( // @formatter:off
+    public inline fun formatOrNull( // @formatter:off
         name: String,
         attribName: String,
         crossinline contextInit: ReactiveEvaluationContextSpec = {}
@@ -191,19 +191,19 @@ class LocalizationManager( // @formatter:off
     }
 
     /** Like [formatOrNull] but substitutes with "<name>" if missing. */
-    fun format(name: String, context: ReactiveEvaluationContext): Flow<String> = formatOrNull(name, context)
+    public fun format(name: String, context: ReactiveEvaluationContext): Flow<String> = formatOrNull(name, context)
         .mapLatest { text -> text ?: "<$name>" }
 
     /** Like [formatOrNull] but substitutes with "<name>" if missing. */
-    fun format(name: String, contextInit: ReactiveEvaluationContextSpec = {}): Flow<String> =
+    public fun format(name: String, contextInit: ReactiveEvaluationContextSpec = {}): Flow<String> =
         formatOrNull(name, contextInit).mapLatest { text -> text ?: "<$name>" }
 
     /** Like [formatOrNull] for attributes but substitutes with "<name.attribName>" if missing. */
-    fun format(name: String, attribName: String, context: ReactiveEvaluationContext): Flow<String> = formatOrNull(name, attribName, context)
+    public fun format(name: String, attribName: String, context: ReactiveEvaluationContext): Flow<String> = formatOrNull(name, attribName, context)
         .mapLatest { text -> text ?: "<$name.$attribName>" }
 
     /** Like [formatOrNull] for attributes but substitutes with "<name.attribName>" if missing. */
-    fun format(name: String, attribName: String, contextInit: ReactiveEvaluationContextSpec = {}): Flow<String> =
+    public fun format(name: String, attribName: String, contextInit: ReactiveEvaluationContextSpec = {}): Flow<String> =
         formatOrNull(name, attribName, contextInit).mapLatest { text -> text ?: "<$name.$attribName>" }
 
     /**
@@ -212,7 +212,7 @@ class LocalizationManager( // @formatter:off
      * The produced [Accessor] accepts a message identifier and returns the formatted string,
      * applying this file's [globalContextInit].
      */
-    fun formatting(context: ReactiveEvaluationContext): Accessor<Flow<String>> = Accessor { format(it, context) }
+    public fun formatting(context: ReactiveEvaluationContext): Accessor<Flow<String>> = Accessor { format(it, context) }
 
     /**
      * Returns an accessor that formats message values by name.
@@ -220,7 +220,7 @@ class LocalizationManager( // @formatter:off
      * The produced [Accessor] accepts a message identifier and returns the formatted string,
      * applying this file's [globalContextInit].
      */
-    fun formatting(contextInit: ReactiveEvaluationContextSpec = {}): Accessor<Flow<String>> = Accessor { format(it, contextInit) }
+    public fun formatting(contextInit: ReactiveEvaluationContextSpec = {}): Accessor<Flow<String>> = Accessor { format(it, contextInit) }
 
     /**
      * Returns an accessor for attributes of the given [entryName].
@@ -228,7 +228,7 @@ class LocalizationManager( // @formatter:off
      * The resulting [Accessor] accepts an attribute name and returns the formatted value for
      * the attribute of the specified message, applying this file's [globalContextInit].
      */
-    fun formatting(entryName: String, context: ReactiveEvaluationContext): Accessor<Flow<String>> = Accessor { attribName ->
+    public fun formatting(entryName: String, context: ReactiveEvaluationContext): Accessor<Flow<String>> = Accessor { attribName ->
         format(entryName, attribName, context)
     }
 
@@ -238,11 +238,11 @@ class LocalizationManager( // @formatter:off
      * The resulting [Accessor] accepts an attribute name and returns the formatted value for
      * the attribute of the specified message, applying this file's [globalContextInit].
      */
-    fun formatting(entryName: String, contextInit: ReactiveEvaluationContextSpec = {}): Accessor<Flow<String>> =
+    public fun formatting(entryName: String, contextInit: ReactiveEvaluationContextSpec = {}): Accessor<Flow<String>> =
         Accessor { attribName ->
             format(entryName, attribName, contextInit)
         }
 
     /** Triggers reload by re-applying the current [locale] value. */
-    fun reload() = locale.update { it }
+    public fun reload(): Unit = locale.update { it }
 }

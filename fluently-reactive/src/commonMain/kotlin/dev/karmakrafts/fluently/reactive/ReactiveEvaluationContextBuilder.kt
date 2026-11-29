@@ -23,7 +23,6 @@ import dev.karmakrafts.fluently.eval.FunctionBuilder
 import dev.karmakrafts.fluently.expr.DefaultExprScope
 import dev.karmakrafts.fluently.expr.Expr
 import dev.karmakrafts.fluently.expr.ExprScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlin.js.JsName
@@ -38,41 +37,40 @@ import kotlin.jvm.JvmName
  * to obtain a ReactiveEvaluationContext that can be turned into a Flow of
  * EvaluationContext snapshots through [ReactiveEvaluationContext.asContextFlow].
  */
-@OptIn(ExperimentalCoroutinesApi::class)
-class ReactiveEvaluationContextBuilder @PublishedApi internal constructor() : ExprScope by DefaultExprScope {
+public class ReactiveEvaluationContextBuilder @PublishedApi internal constructor() : ExprScope by DefaultExprScope {
     @PublishedApi
     internal val functions: HashMap<String, Function> = HashMap()
     private val variables: HashMap<String, Flow<Expr>> = HashMap()
 
     /** Adds all given functions to the function map of this builder instance. */
-    fun functions(functions: Map<String, Function>) {
+    public fun functions(functions: Map<String, Function>) {
         this.functions += functions
     }
 
     /** Adds all given variables to the variable map of this builder instance. */
-    fun variables(variables: Map<String, Expr>) {
-        this.variables += variables.mapValues { (_, value) -> flowOf(value) }
+    public fun variables(variables: Map<String, Expr>) {
+        this.variables += variables.mapValues { [_, value] -> flowOf(value) }
     }
 
     /** Adds all given variables to the variable map of this builder instance. */
     @JsName("variablesReactive")
     @JvmName("variablesReactive")
-    fun variables(variables: Map<String, Flow<Expr>>) {
+    public fun variables(variables: Map<String, Flow<Expr>>) {
         this.variables += variables
     }
 
     /** Adds the given expression (literal) as a value under [name]. */
-    fun variable(name: String, value: Expr) {
+    public fun variable(name: String, value: Expr) {
         variables[name] = flowOf(value)
     }
 
     /** Adds the given expression (literal) as a value under [name]. */
-    fun variable(name: String, value: Flow<Expr>) {
+    public fun variable(name: String, value: Flow<Expr>) {
         variables[name] = value
     }
 
     /** Registers a function named [name] using a [FunctionBuilder] DSL. */
-    inline fun function(name: String, block: FunctionBuilder.() -> Unit) {
+    public inline fun function(name: String, block: FunctionBuilder.() -> Unit) {
         functions[name] = FunctionBuilder(name).apply(block).build()
     }
 
@@ -83,7 +81,7 @@ class ReactiveEvaluationContextBuilder @PublishedApi internal constructor() : Ex
      * snapshots via [ReactiveEvaluationContext.asContextFlow]. Each emission from [file]
      * or any declared reactive variable will trigger a new snapshot.
      */
-    fun build(file: Flow<LocalizationFile>): ReactiveEvaluationContext = ReactiveEvaluationContext( // @formatter:off
+    public fun build(file: Flow<LocalizationFile>): ReactiveEvaluationContext = ReactiveEvaluationContext( // @formatter:off
         file = file,
         functions = functions,
         variables = variables
@@ -96,7 +94,7 @@ class ReactiveEvaluationContextBuilder @PublishedApi internal constructor() : Ex
  * This typealias represents the builder lambda that configures reactive variables and
  * functions before creating a [ReactiveEvaluationContext].
  */
-typealias ReactiveEvaluationContextSpec = ReactiveEvaluationContextBuilder.() -> Unit
+public typealias ReactiveEvaluationContextSpec = ReactiveEvaluationContextBuilder.() -> Unit
 
 /**
  * Creates a ReactiveEvaluationContext for the given [file] using a builder [spec].
@@ -105,7 +103,7 @@ typealias ReactiveEvaluationContextSpec = ReactiveEvaluationContextBuilder.() ->
  * Typical usage is to bind [file] and variables to reactive sources so evaluations update
  * automatically when inputs change.
  */
-inline fun reactiveEvaluationContext( // @formatter:off
+public inline fun reactiveEvaluationContext( // @formatter:off
     file: Flow<LocalizationFile>,
     spec: ReactiveEvaluationContextSpec
 ): ReactiveEvaluationContext { // @formatter:on
@@ -120,6 +118,6 @@ inline fun reactiveEvaluationContext( // @formatter:off
  * Note that the resulting flows will not update unless you rebuild the underlying
  * EvaluationContext and call this function again.
  */
-fun EvaluationContext.asReactive(): ReactiveEvaluationContext {
-    return ReactiveEvaluationContext(flowOf(file), functions, variables.mapValues { (_, value) -> flowOf(value) })
+public fun EvaluationContext.asReactive(): ReactiveEvaluationContext {
+    return ReactiveEvaluationContext(flowOf(file), functions, variables.mapValues { [_, value] -> flowOf(value) })
 }

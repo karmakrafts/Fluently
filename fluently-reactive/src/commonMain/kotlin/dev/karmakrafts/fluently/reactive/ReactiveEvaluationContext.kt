@@ -45,10 +45,10 @@ import kotlinx.coroutines.flow.flowOf
  *                     emission from any variable recomputes the context with the latest values.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-data class ReactiveEvaluationContext( // @formatter:off
-    val file: Flow<LocalizationFile>,
-    val functions: Map<String, Function>,
-    val variables: Map<String, Flow<Expr>>
+public data class ReactiveEvaluationContext( // @formatter:off
+    public val file: Flow<LocalizationFile>,
+    public val functions: Map<String, Function>,
+    public val variables: Map<String, Flow<Expr>>
 ) { // @formatter:on
     /**
      * Produces a Flow of immutable EvaluationContext snapshots based on the latest inputs.
@@ -58,7 +58,7 @@ data class ReactiveEvaluationContext( // @formatter:off
      * - Otherwise it combines all variable flows; any variable emission recomputes the context.
      * - The [functions] map is reused for every context emission.
      */
-    fun asContextFlow(): Flow<EvaluationContext> {
+    public fun asContextFlow(): Flow<EvaluationContext> {
         return file.flatMapLatest { file ->
             val variableValues = variables.values.toList()
             if (variableValues.isEmpty()) {
@@ -84,7 +84,7 @@ data class ReactiveEvaluationContext( // @formatter:off
      * - merges [functions] with [other]'s functions (values from [other] override on key collision),
      * - merges [variables] with [other]'s variables (values from [other] override on key collision),
      */
-    operator fun plus(other: ReactiveEvaluationContext): ReactiveEvaluationContext {
+    public operator fun plus(other: ReactiveEvaluationContext): ReactiveEvaluationContext {
         return copy( // @formatter:off
             functions = functions + other.functions,
             variables = variables + other.variables
@@ -95,7 +95,7 @@ data class ReactiveEvaluationContext( // @formatter:off
      * Creates a new context with [functions] overlaid on top of the current set.
      * If a function with the same name exists, the provided one takes precedence.
      */
-    fun overlayFunctions(functions: Map<String, Function>): ReactiveEvaluationContext {
+    public fun overlayFunctions(functions: Map<String, Function>): ReactiveEvaluationContext {
         return copy(functions = this.functions + functions)
     }
 
@@ -103,7 +103,7 @@ data class ReactiveEvaluationContext( // @formatter:off
      * Creates a new context with [variables] overlaid on top of the current set.
      * If a variable with the same name exists, the provided one takes precedence.
      */
-    fun overlayVariables(variables: Map<String, Flow<Expr>>): ReactiveEvaluationContext {
+    public fun overlayVariables(variables: Map<String, Flow<Expr>>): ReactiveEvaluationContext {
         return copy(variables = this.variables + variables)
     }
 }

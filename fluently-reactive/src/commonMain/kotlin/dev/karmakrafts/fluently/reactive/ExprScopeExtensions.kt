@@ -27,21 +27,21 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.mapLatest
 
 @OptIn(ExperimentalCoroutinesApi::class)
-fun ExprScope.string(flow: Flow<String>): Flow<Expr> = flow.mapLatest { value ->
+public fun ExprScope.string(flow: Flow<String>): Flow<Expr> = flow.mapLatest { value ->
     string(value)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-fun ExprScope.number(flow: Flow<Number>): Flow<Expr> = flow.mapLatest { value ->
+public fun ExprScope.number(flow: Flow<Number>): Flow<Expr> = flow.mapLatest { value ->
     number(value)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-fun ExprScope.bool(flow: Flow<Boolean>): Flow<Expr> = flow.mapLatest { value ->
+public fun ExprScope.bool(flow: Flow<Boolean>): Flow<Expr> = flow.mapLatest { value ->
     bool(value)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-fun ExprScope.enum(flow: Flow<Enum<*>>): Flow<Expr> = flow.mapLatest { value ->
+public fun ExprScope.enum(flow: Flow<Enum<*>>): Flow<Expr> = flow.mapLatest { value ->
     enum(value)
 }
