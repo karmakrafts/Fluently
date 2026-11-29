@@ -27,7 +27,7 @@ import kotlin.reflect.KProperty
  * returns the corresponding value.
  */
 @JvmInline
-value class Accessor<T>(
+public value class Accessor<T>(
     private val getter: (String) -> T
 ) {
     /**
@@ -39,7 +39,7 @@ value class Accessor<T>(
      * @param property Reflection information about the delegated property.
      * @return The value obtained from [getter] for the given property name.
      */
-    operator fun getValue(thisRef: Any?, property: KProperty<*>): T {
+    public operator fun getValue(thisRef: Any?, property: KProperty<*>): T {
         return getter(property.name)
     }
 }

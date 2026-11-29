@@ -16,4 +16,4 @@
 
 package dev.karmakrafts.fluently
 
-open class FluentlyException(message: String?, cause: Throwable?) : RuntimeException(message, cause)
+public open class FluentlyException(message: String?, cause: Throwable?) : RuntimeException(message, cause)

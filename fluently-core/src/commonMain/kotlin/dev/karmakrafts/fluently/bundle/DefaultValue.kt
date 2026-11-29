@@ -37,36 +37,41 @@ import kotlinx.serialization.modules.subclass
  */
 @Polymorphic
 @Serializable
-sealed interface DefaultValue {
+public sealed interface DefaultValue {
     /** A string default value injected under a given variable name. */
     @SerialName("string")
     @Serializable
-    data class StringValue(val value: String) : DefaultValue {
-        override context(scope: ExprScope) fun asExpr(): Expr = scope.string(value)
+    public data class StringValue(public val value: String) : DefaultValue {
+        context(scope: ExprScope)
+        override fun asExpr(): Expr = scope.string(value)
     }
 
     /** A long (integral) default value injected under a given variable name. */
     @SerialName("long")
     @Serializable
-    data class LongValue(val value: Long) : DefaultValue {
-        override context(scope: ExprScope) fun asExpr(): Expr = scope.number(value)
+    public data class LongValue(public val value: Long) : DefaultValue {
+        context(scope: ExprScope)
+        override fun asExpr(): Expr = scope.number(value)
     }
 
     /** A double (floating‑point) default value injected under a given variable name. */
     @SerialName("double")
     @Serializable
-    data class DoubleValue(val value: Double) : DefaultValue {
-        override context(scope: ExprScope) fun asExpr(): Expr = scope.number(value)
+    public data class DoubleValue(public val value: Double) : DefaultValue {
+        context(scope: ExprScope)
+        override fun asExpr(): Expr = scope.number(value)
     }
 
     /** A boolean default value injected under a given variable name. */
     @SerialName("bool")
     @Serializable
-    data class BoolValue(val value: Boolean) : DefaultValue {
-        override context(scope: ExprScope) fun asExpr(): Expr = scope.string(value.toString())
+    public data class BoolValue(public val value: Boolean) : DefaultValue {
+        context(scope: ExprScope)
+        override fun asExpr(): Expr = scope.string(value.toString())
     }
 
-    context(scope: ExprScope) fun asExpr(): Expr
+    context(scope: ExprScope)
+    public fun asExpr(): Expr
 }
 
 /** Serializer module registering all [DefaultValue] implementations for polymorphic JSON. */

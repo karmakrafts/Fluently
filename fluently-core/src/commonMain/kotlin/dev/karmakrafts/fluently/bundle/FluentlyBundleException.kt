@@ -18,4 +18,4 @@ package dev.karmakrafts.fluently.bundle
 
 import dev.karmakrafts.fluently.FluentlyException
 
-class FluentlyBundleException(message: String?, cause: Throwable? = null) : FluentlyException(message, cause)
+public class FluentlyBundleException(message: String?, cause: Throwable? = null) : FluentlyException(message, cause)

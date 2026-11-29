@@ -29,11 +29,17 @@ import dev.karmakrafts.fluently.util.TokenRange
  * @property variable The selector expression whose string value is compared to variant keys.
  * @property variants The mapping from key expressions to their corresponding [Variant].
  */
-data class SelectExpr(
-    override val tokenRange: TokenRange, val variable: Expr, val variants: Map<Expr, Variant>
-) : Expr {
+public data class SelectExpr( // @formatter:off
+    override val tokenRange: TokenRange,
+    public val variable: Expr,
+    public val variants: Map<Expr, Variant>
+) : Expr { // @formatter:on
     /** Describes a single selectable variant. */
-    data class Variant(val key: Expr, val elements: List<PatternElement>, val isDefault: Boolean = false)
+    public data class Variant( // @formatter:off
+        public val key: Expr,
+        public val elements: List<PatternElement>,
+        public val isDefault: Boolean = false
+    ) // @formatter:on
 
     /** Returns the variant marked as default. */
     inline val defaultVariant: Variant
@@ -45,7 +51,7 @@ data class SelectExpr(
 
     override fun evaluate(context: EvaluationContext): String {
         val value = variable.evaluate(context)
-        for ((key, variant) in variants) {
+        for ([key, variant] in variants) {
             val keyValue = key.evaluate(context)
             if (keyValue != value) continue
             return variant.elements.joinToString("") { element -> element.evaluate(context) }
@@ -54,6 +60,6 @@ data class SelectExpr(
     }
 }
 
-fun ExprScope.select(variable: Expr, variants: Map<Expr, SelectExpr.Variant>): SelectExpr = SelectExpr(
+public fun ExprScope.select(variable: Expr, variants: Map<Expr, SelectExpr.Variant>): SelectExpr = SelectExpr(
     tokenRange = TokenRange.synthetic, variable = variable, variants = variants
 )

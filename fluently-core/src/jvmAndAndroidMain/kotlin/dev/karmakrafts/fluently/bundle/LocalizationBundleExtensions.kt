@@ -34,7 +34,7 @@ import kotlinx.io.buffered
  * @throws NullPointerException if any required resource for the locale cannot be found in the classpath
  *  or if the given [path] doesn't exist within the classpath.
  */
-fun LocalizationBundle.Companion.fromResource(path: String): LocalizationBundle {
+public fun LocalizationBundle.Companion.fromResource(path: String): LocalizationBundle {
     return this::class.java.getResourceAsStream(path)!!.reader().use { reader ->
         LocalizationBundle.fromJsonString(reader.readText())
     }
@@ -54,7 +54,7 @@ fun LocalizationBundle.Companion.fromResource(path: String): LocalizationBundle 
  *
  * @throws NullPointerException if any required resource for the locale cannot be found in the classpath.
  */
-inline fun LocalizationBundle.loadLocaleFromResource( // @formatter:off
+public inline fun LocalizationBundle.loadLocaleFromResource( // @formatter:off
     locale: String,
     crossinline globalContextInit: EvaluationContextBuilder.() -> Unit = {}
 ): LocalizationFile { // @formatter:on

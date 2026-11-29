@@ -16,7 +16,6 @@
 
 package dev.karmakrafts.fluently
 
-import dev.karmakrafts.fluently.LocalizationFile.Companion.parse
 import dev.karmakrafts.fluently.element.Attribute
 import dev.karmakrafts.fluently.element.ElementReducer
 import dev.karmakrafts.fluently.entry.LocalizationEntry
@@ -40,12 +39,12 @@ import org.antlr.v4.kotlinruntime.Token
 import org.intellij.lang.annotations.Language
 
 @ConsistentCopyVisibility
-data class LocalizationFile private constructor( // @formatter:off
-    val tokens: List<Token> = emptyList(),
-    val entries: MutableList<LocalizationEntry> = ArrayList(),
-    val globalContextInit: EvaluationContextSpec = {}
+public data class LocalizationFile private constructor( // @formatter:off
+    public val tokens: List<Token> = emptyList(),
+    public val entries: MutableList<LocalizationEntry> = ArrayList(),
+    public val globalContextInit: EvaluationContextSpec = {}
 ) { // @formatter:on
-    companion object {
+    public companion object {
         /**
          * An empty localization file with no messages.
          *
@@ -53,7 +52,7 @@ data class LocalizationFile private constructor( // @formatter:off
          * against this instance will return placeholders as the requested messages/attributes
          * do not exist.
          */
-        val empty: LocalizationFile = LocalizationFile()
+        public val empty: LocalizationFile = LocalizationFile()
 
         /**
          * Parses Fluent [source] text into a [LocalizationFile].
@@ -70,7 +69,7 @@ data class LocalizationFile private constructor( // @formatter:off
          * @throws IllegalStateException if the Fluent input is syntactically invalid.
          */
         @Throws(FluentlyParserException::class)
-        fun parse( // @formatter:off
+        public fun parse( // @formatter:off
             @Language("fluent") source: String,
             expandTerms: Boolean = true,
             globalContextInit: EvaluationContextSpec = {}
@@ -97,7 +96,7 @@ data class LocalizationFile private constructor( // @formatter:off
          * Reads all UTF‑8 text from [source] and delegates to [parse] with a string input.
          */
         @Throws(FluentlyParserException::class)
-        fun parse( // @formatter:off
+        public fun parse( // @formatter:off
             source: Source,
             globalContextInit: EvaluationContextSpec = {}
         ): LocalizationFile { // @formatter:on
@@ -107,40 +106,41 @@ data class LocalizationFile private constructor( // @formatter:off
 
     private val defaultContext: EvaluationContext = evaluationContext(this, globalContextInit)
 
-    fun messages(): Sequence<Message> = sequence {
+    public fun messages(): Sequence<Message> = sequence {
         for (entry in entries) {
             if (entry !is Message) continue
             yield(entry)
         }
     }
 
-    fun messageMap(): Map<String, Message> = messages().associateBy { message -> message.name }
+    public fun messageMap(): Map<String, Message> = messages().associateBy { message -> message.name }
 
-    fun terms(): Sequence<Term> = sequence {
+    public fun terms(): Sequence<Term> = sequence {
         for (entry in entries) {
             if (entry !is Term) continue
             yield(entry)
         }
     }
 
-    fun termMap(): Map<String, Term> = terms().associateBy { term -> term.name }
+    public fun termMap(): Map<String, Term> = terms().associateBy { term -> term.name }
 
     /** Returns true if this file contains the given message */
-    fun hasMessage(name: String): Boolean = this[name] != null
+    public fun hasMessage(name: String): Boolean = this[name] != null
 
     /** Returns true if this file contains the given message attribute */
-    fun hasAttribute(entryName: String, attribName: String): Boolean = this[entryName, attribName] != null
+    public fun hasAttribute(entryName: String, attribName: String): Boolean = this[entryName, attribName] != null
 
     /**
      * Returns the message with the given [name], or null if it does not exist.
      */
-    operator fun get(name: String): Message? =
+    public operator fun get(name: String): Message? =
         entries.filterIsInstance<Message>().find { message -> message.name == name }
 
     /**
      * Returns the attribute [attribName] belonging to the message [entryName], or null if missing.
      */
-    operator fun get(entryName: String, attribName: String): Attribute? = this[entryName]?.attributes?.get(attribName)
+    public operator fun get(entryName: String, attribName: String): Attribute? =
+        this[entryName]?.attributes?.get(attribName)
 
     /**
      * Formats the message with the given [name] using the provided [context].
@@ -153,7 +153,7 @@ data class LocalizationFile private constructor( // @formatter:off
      * @param context Additional [EvaluationContext] to merge for this call.
      * @return The formatted string, or null if the message does not exist.
      */
-    fun formatOrNull( // @formatter:off
+    public fun formatOrNull( // @formatter:off
         name: String,
         context: EvaluationContext
     ): String? { // @formatter:on
@@ -170,7 +170,7 @@ data class LocalizationFile private constructor( // @formatter:off
      * @param contextInit Lambda to populate a [EvaluationContextBuilder] per-call.
      * @return The formatted string, or null if the message does not exist.
      */
-    inline fun formatOrNull( // @formatter:off
+    public inline fun formatOrNull( // @formatter:off
         name: String,
         crossinline contextInit: EvaluationContextSpec = {}
     ): String? { // @formatter:on
@@ -191,7 +191,7 @@ data class LocalizationFile private constructor( // @formatter:off
      * @param context Additional [EvaluationContext] to merge for this call.
      * @return The formatted string, or null if the message or attribute does not exist.
      */
-    fun formatOrNull( // @formatter:off
+    public fun formatOrNull( // @formatter:off
         entryName: String,
         attribName: String,
         context: EvaluationContext
@@ -209,7 +209,7 @@ data class LocalizationFile private constructor( // @formatter:off
      * @param contextInit Lambda to populate a [EvaluationContextBuilder] per-call.
      * @return The formatted string, or null if the message or attribute does not exist.
      */
-    inline fun formatOrNull( // @formatter:off
+    public inline fun formatOrNull( // @formatter:off
         entryName: String,
         attribName: String,
         crossinline contextInit: EvaluationContextSpec = {}
@@ -229,7 +229,7 @@ data class LocalizationFile private constructor( // @formatter:off
      * @param context The [EvaluationContext] to merge with the file-level context.
      * @return The formatted message, or a placeholder if missing.
      */
-    fun format(name: String, context: EvaluationContext): String = formatOrNull(name, context) ?: "<$name>"
+    public fun format(name: String, context: EvaluationContext): String = formatOrNull(name, context) ?: "<$name>"
 
     /**
      * Formats the message [name] using an [EvaluationContext] built by [contextInit].
@@ -240,7 +240,7 @@ data class LocalizationFile private constructor( // @formatter:off
      * @param contextInit Lambda to populate a [EvaluationContextBuilder] per-call.
      * @return The formatted message, or a placeholder if missing.
      */
-    fun format(name: String, contextInit: EvaluationContextSpec = {}): String =
+    public fun format(name: String, contextInit: EvaluationContextSpec = {}): String =
         formatOrNull(name, contextInit) ?: "<$name>"
 
     /**
@@ -254,7 +254,7 @@ data class LocalizationFile private constructor( // @formatter:off
      * @param context The [EvaluationContext] to merge with the file-level context.
      * @return The formatted attribute, or a placeholder if missing.
      */
-    fun format(name: String, attribName: String, context: EvaluationContext): String =
+    public fun format(name: String, attribName: String, context: EvaluationContext): String =
         formatOrNull(name, attribName, context) ?: "<$name.$attribName>"
 
     /**
@@ -268,7 +268,7 @@ data class LocalizationFile private constructor( // @formatter:off
      * @param contextInit Lambda to populate a [EvaluationContextBuilder] per-call.
      * @return The formatted attribute, or a placeholder if missing.
      */
-    fun format(name: String, attribName: String, contextInit: EvaluationContextSpec = {}): String =
+    public fun format(name: String, attribName: String, contextInit: EvaluationContextSpec = {}): String =
         formatOrNull(name, attribName, contextInit) ?: "<$name.$attribName>"
 
     /**
@@ -277,7 +277,7 @@ data class LocalizationFile private constructor( // @formatter:off
      * The produced [Accessor] accepts a message identifier and returns the formatted string,
      * applying this file's [globalContextInit].
      */
-    fun formatting(context: EvaluationContext): Accessor<String> = Accessor { format(it, context) }
+    public fun formatting(context: EvaluationContext): Accessor<String> = Accessor { format(it, context) }
 
     /**
      * Returns an accessor that formats message values by name.
@@ -285,7 +285,8 @@ data class LocalizationFile private constructor( // @formatter:off
      * The produced [Accessor] accepts a message identifier and returns the formatted string,
      * applying this file's [globalContextInit].
      */
-    fun formatting(contextInit: EvaluationContextSpec = {}): Accessor<String> = Accessor { format(it, contextInit) }
+    public fun formatting(contextInit: EvaluationContextSpec = {}): Accessor<String> =
+        Accessor { format(it, contextInit) }
 
     /**
      * Returns an accessor for attributes of the given [entryName].
@@ -293,7 +294,7 @@ data class LocalizationFile private constructor( // @formatter:off
      * The resulting [Accessor] accepts an attribute name and returns the formatted value for
      * the attribute of the specified message, applying this file's [globalContextInit].
      */
-    fun formatting(entryName: String, context: EvaluationContext): Accessor<String> = Accessor { attribName ->
+    public fun formatting(entryName: String, context: EvaluationContext): Accessor<String> = Accessor { attribName ->
         format(entryName, attribName, context)
     }
 
@@ -303,7 +304,7 @@ data class LocalizationFile private constructor( // @formatter:off
      * The resulting [Accessor] accepts an attribute name and returns the formatted value for
      * the attribute of the specified message, applying this file's [globalContextInit].
      */
-    fun formatting(entryName: String, contextInit: EvaluationContextSpec = {}): Accessor<String> =
+    public fun formatting(entryName: String, contextInit: EvaluationContextSpec = {}): Accessor<String> =
         Accessor { attribName ->
             format(entryName, attribName, contextInit)
         }
@@ -319,11 +320,11 @@ data class LocalizationFile private constructor( // @formatter:off
      *  to all messages of this file.
      * @return A value aggregated by the given [ElementReducer] instance.
      */
-    fun <R> accept(reducer: ElementReducer<R>): R {
+    public fun <R> accept(reducer: ElementReducer<R>): R {
         return entries.map { entry -> entry.accept(reducer) }.reduce(reducer::aggregate)
     }
 
-    inline fun <reified T : LocalizationEntry, R> acceptOnly(reducer: ElementReducer<R>): R { // @formatter:off
+    public inline fun <reified T : LocalizationEntry, R> acceptOnly(reducer: ElementReducer<R>): R { // @formatter:off
         return entries.filterIsInstance<T>()
             .map { entry -> entry.accept(reducer) }
             .reduce(reducer::aggregate)

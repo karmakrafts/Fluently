@@ -20,25 +20,26 @@ import org.antlr.v4.kotlinruntime.ParserRuleContext
 import org.antlr.v4.kotlinruntime.Token
 import org.antlr.v4.kotlinruntime.tree.TerminalNode
 
-data class SourceLocation(
-    val line: Int, val column: Int
-) {
-    companion object {
-        const val UNDEFINED: Int = -1
-        const val SYNTHETIC: Int = -2
+public data class SourceLocation( // @formatter:off
+    public val line: Int,
+    public val column: Int
+) { // @formatter:on
+    public companion object {
+        public const val UNDEFINED: Int = -1
+        public const val SYNTHETIC: Int = -2
 
-        val undefined: SourceLocation = SourceLocation(UNDEFINED, UNDEFINED)
-        val synthetic: SourceLocation = SourceLocation(SYNTHETIC, SYNTHETIC)
+        public val undefined: SourceLocation = SourceLocation(UNDEFINED, UNDEFINED)
+        public val synthetic: SourceLocation = SourceLocation(SYNTHETIC, SYNTHETIC)
 
-        fun fromToken(token: Token): SourceLocation = SourceLocation(
+        public fun fromToken(token: Token): SourceLocation = SourceLocation(
             token.line, token.charPositionInLine
         )
 
-        fun fromContext(
+        public fun fromContext(
             context: ParserRuleContext
         ): SourceLocation = fromToken(requireNotNull(context.start ?: context.stop))
 
-        fun fromTerminalNode(
+        public fun fromTerminalNode(
             node: TerminalNode
         ): SourceLocation = fromToken(node.symbol)
     }

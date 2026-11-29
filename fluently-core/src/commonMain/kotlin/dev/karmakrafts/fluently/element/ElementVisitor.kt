@@ -24,7 +24,7 @@ package dev.karmakrafts.fluently.element
  *
  * @see ElementReducer
  */
-abstract class ElementVisitor : ElementReducer<Unit> {
-    override fun createDefaultValue() = Unit
-    override fun aggregate(aggregate: Unit, value: Unit) = Unit
+public abstract class ElementVisitor : ElementReducer<Unit> {
+    override fun createDefaultValue(): Unit = Unit
+    override fun aggregate(aggregate: Unit, value: Unit): Unit = Unit
 }

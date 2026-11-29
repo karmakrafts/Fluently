@@ -22,7 +22,7 @@ import dev.karmakrafts.fluently.util.TokenRangeProvider
 /**
  * Base type for all traversable parts of a Fluent element tree.
  */
-interface Element : Evaluable, TokenRangeProvider {
+public interface Element : Evaluable, TokenRangeProvider {
     /**
      * Reduces this element by traversing the underlying element tree
      * and aggregating the result using the given [ElementReducer] instance.
@@ -32,5 +32,5 @@ interface Element : Evaluable, TokenRangeProvider {
      * @param reducer The [ElementReducer] instance which to apply to this element.
      * @return A value aggregated by the given [ElementReducer] instance.
      */
-    fun <R> accept(reducer: ElementReducer<R>): R = reducer.visitElement(this)
+    public fun <R> accept(reducer: ElementReducer<R>): R = reducer.visitElement(this)
 }

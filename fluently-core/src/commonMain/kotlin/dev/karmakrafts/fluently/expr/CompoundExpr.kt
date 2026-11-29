@@ -28,9 +28,10 @@ import dev.karmakrafts.fluently.util.TokenRange
  *
  * @property elements The ordered list of pattern elements to be concatenated.
  */
-data class CompoundExpr(
-    override val tokenRange: TokenRange, val elements: List<PatternElement>
-) : Expr {
+public data class CompoundExpr( // @formatter:off
+    override val tokenRange: TokenRange,
+    public val elements: List<PatternElement>
+) : Expr { // @formatter:on
     override fun getType(context: EvaluationContext): ExprType {
         return ExprType.STRING
     }
@@ -40,6 +41,6 @@ data class CompoundExpr(
     }
 }
 
-fun ExprScope.compound(elements: List<PatternElement>): CompoundExpr = CompoundExpr(
+public fun ExprScope.compound(elements: List<PatternElement>): CompoundExpr = CompoundExpr(
     tokenRange = TokenRange.synthetic, elements = elements
 )

@@ -34,9 +34,9 @@ import kotlinx.serialization.Serializable
  * @property aliases A list of alternative locale's under which this localization file may be referenced.
  */
 @Serializable
-data class BundleEntry(
+public data class BundleEntry(
     @SerialName("display_name") val displayName: String,
-    val path: String,
-    val defaults: Map<String, DefaultValue> = emptyMap(),
-    val aliases: List<String> = emptyList()
+    public val path: String,
+    public val defaults: Map<String, DefaultValue> = emptyMap(),
+    public val aliases: List<String> = emptyList()
 )

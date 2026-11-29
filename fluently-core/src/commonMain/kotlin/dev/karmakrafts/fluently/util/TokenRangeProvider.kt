@@ -16,6 +16,6 @@
 
 package dev.karmakrafts.fluently.util
 
-interface TokenRangeProvider {
-    val tokenRange: TokenRange
+public interface TokenRangeProvider {
+    public val tokenRange: TokenRange
 }

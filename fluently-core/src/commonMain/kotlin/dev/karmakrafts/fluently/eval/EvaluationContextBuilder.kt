@@ -27,7 +27,7 @@ import dev.karmakrafts.fluently.expr.ExprScope
  * Use [variable] helpers to declare runtime variables and [function] to register Fluent functions
  * before calling the internal [build] method via the extension [Evaluable.evaluate].
  */
-class EvaluationContextBuilder @PublishedApi internal constructor() : ExprScope by DefaultExprScope {
+public class EvaluationContextBuilder @PublishedApi internal constructor() : ExprScope by DefaultExprScope {
     @PublishedApi
     internal val functions: HashMap<String, Function> = HashMap()
 
@@ -35,27 +35,27 @@ class EvaluationContextBuilder @PublishedApi internal constructor() : ExprScope 
     internal val variables: HashMap<String, Expr> = HashMap()
 
     /** Adds all given functions to the function map of this builder instance. */
-    fun functions(functions: Map<String, Function>) {
+    public fun functions(functions: Map<String, Function>) {
         this.functions += functions
     }
 
     /** Adds all given variables to the variable map of this builder instance. */
-    fun variables(variables: Map<String, Expr>) {
+    public fun variables(variables: Map<String, Expr>) {
         this.variables += variables
     }
 
     /** Adds the given expression (literal) as a value under [name]. */
-    fun variable(name: String, value: Expr) {
+    public fun variable(name: String, value: Expr) {
         variables[name] = value
     }
 
     /** Registers a function named [name]. */
-    fun function(name: String, function: Function) {
+    public fun function(name: String, function: Function) {
         functions[name] = function
     }
 
     /** Registers a function named [name] using a [FunctionBuilder] DSL. */
-    inline fun function(name: String, block: FunctionBuilder.() -> Unit) {
+    public inline fun function(name: String, block: FunctionBuilder.() -> Unit) {
         functions[name] = FunctionBuilder(name).apply(block).build()
     }
 
@@ -65,7 +65,7 @@ class EvaluationContextBuilder @PublishedApi internal constructor() : ExprScope 
      * Normally not called directly; prefer [Evaluable.evaluate]. Marked [PublishedApi] to make it
      * accessible to inline call sites while keeping the constructor internal.
      */
-    fun build(file: LocalizationFile): EvaluationContext = EvaluationContext( // @formatter:off
+    public fun build(file: LocalizationFile): EvaluationContext = EvaluationContext( // @formatter:off
         file = file,
         functions = functions,
         variables = variables
@@ -78,7 +78,7 @@ class EvaluationContextBuilder @PublishedApi internal constructor() : ExprScope 
  * This typealias represents the builder lambda that configures variables and functions
  * before creating an [EvaluationContext].
  */
-typealias EvaluationContextSpec = EvaluationContextBuilder.() -> Unit
+public typealias EvaluationContextSpec = EvaluationContextBuilder.() -> Unit
 
 /**
  * Creates an [EvaluationContext] for the given [file] using a builder [spec].
@@ -86,6 +86,6 @@ typealias EvaluationContextSpec = EvaluationContextBuilder.() -> Unit
  * This is a convenience for `EvaluationContextBuilder().apply(spec).build(file)`.
  * Typical usage is to pass variables and functions needed by message evaluation.
  */
-inline fun evaluationContext(file: LocalizationFile, spec: EvaluationContextSpec): EvaluationContext {
+public inline fun evaluationContext(file: LocalizationFile, spec: EvaluationContextSpec): EvaluationContext {
     return EvaluationContextBuilder().apply(spec).build(file)
 }

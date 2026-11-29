@@ -26,7 +26,7 @@ import dev.karmakrafts.fluently.expr.ExprType
  * It receives the current [EvaluationContext] and a map of evaluated argument expressions by
  * parameter name, and must return an [Expr] whose value will be evaluated by the caller.
  */
-typealias FunctionCallback = ExprScope.(ctx: EvaluationContext, args: Map<String, Expr>) -> Expr
+public typealias FunctionCallback = ExprScope.(ctx: EvaluationContext, args: Map<String, Expr>) -> Expr
 
 /**
  * A callable function available to expressions during evaluation.
@@ -39,9 +39,9 @@ typealias FunctionCallback = ExprScope.(ctx: EvaluationContext, args: Map<String
  * @property parameters Ordered parameter list as pairs of (name, type).
  * @property callback The implementation invoked when the function is called.
  */
-data class Function(
-    val name: String,
-    val returnType: ExprType,
-    val parameters: List<Pair<String, ExprType>>,
-    val callback: FunctionCallback
+public data class Function(
+    public val name: String,
+    public val returnType: ExprType,
+    public val parameters: List<Pair<String, ExprType>>,
+    public val callback: FunctionCallback
 )

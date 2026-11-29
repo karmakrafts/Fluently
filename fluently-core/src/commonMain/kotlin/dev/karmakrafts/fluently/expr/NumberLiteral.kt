@@ -24,9 +24,10 @@ import dev.karmakrafts.fluently.util.TokenRange
  *
  * @property value The numeric value as parsed; may be an integer or floating-point number.
  */
-data class NumberLiteral(
-    override val tokenRange: TokenRange, val value: Number
-) : Expr {
+public data class NumberLiteral( // @formatter:off
+    override val tokenRange: TokenRange,
+    public val value: Number
+) : Expr { // @formatter:on
     /** True if [value] is a floating-point number. */
     inline val isDouble: Boolean
         get() = value is Double
@@ -41,4 +42,4 @@ data class NumberLiteral(
     }
 }
 
-fun ExprScope.number(value: Number): NumberLiteral = NumberLiteral(TokenRange.synthetic, value)
+public fun ExprScope.number(value: Number): NumberLiteral = NumberLiteral(TokenRange.synthetic, value)

@@ -34,10 +34,10 @@ import dev.karmakrafts.fluently.util.TokenRange
  * @property name The function identifier to invoke.
  * @property arguments The ordered list of call arguments; each pair is (parameterName?, valueExpr).
  */
-data class FunctionReference( // @formatter:off
+public data class FunctionReference( // @formatter:off
     override val tokenRange: TokenRange,
-    val name: String,
-    val arguments: List<Pair<String?, Expr>>
+    public val name: String,
+    public val arguments: List<Pair<String?, Expr>>
 ) : Expr { // @formatter:on
     override fun getType(context: EvaluationContext): ExprType {
         val function = context.functions[name] ?: throw FluentlyEvaluationException( // @formatter:off
@@ -56,14 +56,14 @@ data class FunctionReference( // @formatter:off
         val arguments = HashMap<String, Expr>()
         var currentArgIndex = 0
         for (argumentIndex in this.arguments.indices) {
-            val (name, value) = this.arguments[argumentIndex]
+            val [name, value] = this.arguments[argumentIndex]
             val valueType = value.getType(context)
             if (name != null) {
                 val parameter =
-                    parameters.find { (paramName, _) -> paramName == name } ?: throw FluentlyEvaluationException(
+                    parameters.find { [paramName, _] -> paramName == name } ?: throw FluentlyEvaluationException(
                         message = "No parameter named '$name' in call to function ${this.name}", tokenRange = tokenRange
                     )
-                val (_, paramType) = parameter
+                val [_, paramType] = parameter
                 if (valueType != paramType) {
                     throw FluentlyEvaluationException(
                         message = "Expected argument of type $paramType for '$name' but got $valueType",
@@ -74,7 +74,7 @@ data class FunctionReference( // @formatter:off
                 currentArgIndex = parameters.indexOf(parameter) + 1
                 continue
             }
-            val (paramName, paramType) = parameters.getOrNull(currentArgIndex) ?: throw FluentlyEvaluationException(
+            val [paramName, paramType] = parameters.getOrNull(currentArgIndex) ?: throw FluentlyEvaluationException(
                 message = "Could not match parameter $currentArgIndex for function ${this.name}",
                 tokenRange = tokenRange
             )
@@ -92,7 +92,7 @@ data class FunctionReference( // @formatter:off
     }
 }
 
-fun ExprScope.functionReference(name: String, arguments: List<Pair<String?, Expr>>): FunctionReference =
+public fun ExprScope.functionReference(name: String, arguments: List<Pair<String?, Expr>>): FunctionReference =
     FunctionReference( // @formatter:off
         tokenRange = TokenRange.synthetic,
         name = name,

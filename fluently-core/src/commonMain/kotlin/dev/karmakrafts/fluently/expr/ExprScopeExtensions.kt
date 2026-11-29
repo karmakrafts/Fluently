@@ -16,6 +16,6 @@
 
 package dev.karmakrafts.fluently.expr
 
-fun ExprScope.bool(value: Boolean): Expr = string(value.toString())
+public fun ExprScope.bool(value: Boolean): Expr = string(value.toString())
 
-fun ExprScope.enum(value: Enum<*>): Expr = string(value.name.lowercase())
+public fun ExprScope.enum(value: Enum<*>): Expr = string(value.name.lowercase())

@@ -41,7 +41,7 @@ import dev.karmakrafts.fluently.expr.TermReference
  *
  * @param T the result type produced by the reduction.
  */
-interface ElementReducer<T> {
+public interface ElementReducer<T> {
     /**
      * Provides a neutral/identity value for this reducer.
      *
@@ -49,7 +49,7 @@ interface ElementReducer<T> {
      * to the aggregate. For example, a numeric reducer might return 0, and a list
      * reducer might return an empty list.
      */
-    fun createDefaultValue(): T
+    public fun createDefaultValue(): T
 
     /**
      * Combines two partial results into one.
@@ -58,7 +58,7 @@ interface ElementReducer<T> {
      * @param value the next value to fold into the aggregate.
      * @return the combined aggregate.
      */
-    fun aggregate(aggregate: T, value: T): T
+    public fun aggregate(aggregate: T, value: T): T
 
     /**
      * Dispatches reduction based on the concrete [Element] subtype.
@@ -66,7 +66,7 @@ interface ElementReducer<T> {
      * @param element the element to reduce.
      * @return the reduced value for the given element.
      */
-    fun visitElement(element: Element): T = when (element) {
+    public fun visitElement(element: Element): T = when (element) {
         is Attribute -> visitAttribute(element)
         is PatternElement -> visitPatternElement(element)
         is LocalizationEntry -> visitLocalizationEntry(element)
@@ -76,7 +76,7 @@ interface ElementReducer<T> {
     /**
      * Dispatches reduction based on the concrete [PatternElement] subtype.
      */
-    fun visitPatternElement(element: PatternElement): T = when (element) {
+    public fun visitPatternElement(element: PatternElement): T = when (element) {
         is Block -> visitBlock(element)
         is Text -> visitText(element)
         is Expr -> visitExpr(element)
@@ -86,24 +86,24 @@ interface ElementReducer<T> {
     /**
      * Reduces a [Block] by visiting its inner [PatternElement].
      */
-    fun visitBlock(block: Block): T = visitPatternElement(block.element)
+    public fun visitBlock(block: Block): T = visitPatternElement(block.element)
 
     /**
      * Reduces a text literal. By default returns [createDefaultValue].
      */
-    fun visitText(text: Text): T = createDefaultValue()
+    public fun visitText(text: Text): T = createDefaultValue()
 
     /**
      * Reduces an [Attribute] by reducing and aggregating its pattern elements.
      */
-    fun visitAttribute(attribute: Attribute): T {
+    public fun visitAttribute(attribute: Attribute): T {
         return attribute.elements.map(::visitPatternElement).reduce(::aggregate)
     }
 
     /**
      * Dispatches reduction based on the concrete [LocalizationEntry] subtype.
      */
-    fun visitLocalizationEntry(entry: LocalizationEntry): T = when (entry) {
+    public fun visitLocalizationEntry(entry: LocalizationEntry): T = when (entry) {
         is Term -> visitTerm(entry)
         is Message -> visitMessage(entry)
     }
@@ -111,7 +111,7 @@ interface ElementReducer<T> {
     /**
      * Reduces a [Message] by reducing its pattern elements and attributes and aggregating the results.
      */
-    fun visitMessage(message: Message): T { // @formatter:off
+    public fun visitMessage(message: Message): T { // @formatter:off
         return (message.elements.map(::visitPatternElement) + message.attributes.values.map(::visitAttribute))
             .reduce(::aggregate)
     } // @formatter:on
@@ -119,7 +119,7 @@ interface ElementReducer<T> {
     /**
      * Reduces a [Term] by reducing its pattern elements and attributes and aggregating the results.
      */
-    fun visitTerm(term: Term): T { // @formatter:off
+    public fun visitTerm(term: Term): T { // @formatter:off
         return (term.elements.map(::visitPatternElement) + term.attributes.values.map(::visitAttribute))
             .reduce(::aggregate)
     } // @formatter:on
@@ -127,7 +127,7 @@ interface ElementReducer<T> {
     /**
      * Dispatches reduction based on the concrete [Expr] subtype.
      */
-    fun visitExpr(expr: Expr): T = when (expr) {
+    public fun visitExpr(expr: Expr): T = when (expr) {
         is CompoundExpr -> visitCompoundExpr(expr)
         is NumberLiteral -> visitNumberLiteral(expr)
         is StringLiteral -> visitStringLiteral(expr)
@@ -140,52 +140,52 @@ interface ElementReducer<T> {
     /**
      * Reduces a [TermReference] by reducing and aggregating its argument expressions.
      */
-    fun visitTermReference(reference: TermReference): T {
+    public fun visitTermReference(reference: TermReference): T {
         return reference.arguments.values.map(::visitExpr).reduce(::aggregate)
     }
 
     /**
      * Reduces a variable/message reference. By default returns [createDefaultValue].
      */
-    fun visitReference(reference: Reference): T = createDefaultValue()
+    public fun visitReference(reference: Reference): T = createDefaultValue()
 
     /**
      * Reduces a [SelectExpr] by reducing its selector, keys, and all variant bodies, aggregating everything.
      */
-    fun visitSelectExpr(expr: SelectExpr): T {
-        val defaultVariant = expr.defaultVariant
+    public fun visitSelectExpr(expr: SelectExpr): T {
+        (val key, val elements) = expr.defaultVariant
         val variants = expr.variants.values
-        // @formatter:off
-        return (listOf(visitExpr(expr.variable))
-            + visitExpr(defaultVariant.key)
-            + defaultVariant.elements.map(::visitPatternElement)
-            + variants.flatMap { variant ->
-                listOf(visitExpr(variant.key)) + variant.elements.map(::visitPatternElement)
-            }).reduce(::aggregate)
-        // @formatter:on
+        return buildList {
+            addAll(listOf(this@ElementReducer.visitExpr(expr.variable)))
+            add(this@ElementReducer.visitExpr(key))
+            addAll(elements.map(::visitPatternElement))
+            variants.flatMapTo(this) { (val variantKey = key, val variantElements = elements) ->
+                listOf(this@ElementReducer.visitExpr(variantKey)) + variantElements.map(::visitPatternElement)
+            }
+        }.reduce(::aggregate)
     }
 
     /**
      * Reduces a [CompoundExpr] by reducing its constituent pattern elements and aggregating them.
      */
-    fun visitCompoundExpr(expr: CompoundExpr): T {
+    public fun visitCompoundExpr(expr: CompoundExpr): T {
         return expr.elements.map(::visitPatternElement).reduce(::aggregate)
     }
 
     /**
      * Reduces a [FunctionReference] by reducing its argument expressions and aggregating them.
      */
-    fun visitFunctionReference(reference: FunctionReference): T {
-        return reference.arguments.map { (_, expr) -> visitExpr(expr) }.reduce(::aggregate)
+    public fun visitFunctionReference(reference: FunctionReference): T {
+        return reference.arguments.map { [_, expr] -> visitExpr(expr) }.reduce(::aggregate)
     }
 
     /**
      * Reduces a numeric literal. By default returns [createDefaultValue].
      */
-    fun visitNumberLiteral(literal: NumberLiteral): T = createDefaultValue()
+    public fun visitNumberLiteral(literal: NumberLiteral): T = createDefaultValue()
 
     /**
      * Reduces a string literal. By default returns [createDefaultValue].
      */
-    fun visitStringLiteral(literal: StringLiteral): T = createDefaultValue()
+    public fun visitStringLiteral(literal: StringLiteral): T = createDefaultValue()
 }

@@ -20,25 +20,26 @@ import org.antlr.v4.kotlinruntime.ParserRuleContext
 import org.antlr.v4.kotlinruntime.Token
 import org.antlr.v4.kotlinruntime.tree.TerminalNode
 
-data class SourceRange(
-    val start: SourceLocation, val end: SourceLocation
-) {
-    companion object {
-        val undefined: SourceRange = SourceRange(SourceLocation.undefined, SourceLocation.undefined)
-        val synthetic: SourceRange = SourceRange(SourceLocation.synthetic, SourceLocation.synthetic)
+public data class SourceRange( // @formatter:off
+    public val start: SourceLocation,
+    public val end: SourceLocation
+) { // @formatter:on
+    public companion object {
+        public val undefined: SourceRange = SourceRange(SourceLocation.undefined, SourceLocation.undefined)
+        public val synthetic: SourceRange = SourceRange(SourceLocation.synthetic, SourceLocation.synthetic)
 
-        fun fromToken(token: Token): SourceRange = SourceRange(
+        public fun fromToken(token: Token): SourceRange = SourceRange(
             SourceLocation.fromToken(token), SourceLocation.fromToken(token)
         )
 
-        fun fromTerminalNode(node: TerminalNode): SourceRange = fromToken(node.symbol)
+        public fun fromTerminalNode(node: TerminalNode): SourceRange = fromToken(node.symbol)
 
-        fun fromContext(context: ParserRuleContext): SourceRange = SourceRange(
+        public fun fromContext(context: ParserRuleContext): SourceRange = SourceRange(
             SourceLocation.fromToken(requireNotNull(context.start)),
             SourceLocation.fromToken(requireNotNull(context.stop))
         )
 
-        fun fromLocation(location: SourceLocation): SourceRange = SourceRange(location, location)
+        public fun fromLocation(location: SourceLocation): SourceRange = SourceRange(location, location)
     }
 
     inline val isUndefined: Boolean

@@ -27,24 +27,24 @@ import dev.karmakrafts.fluently.expr.string
  * Instances are created by [EvaluationContextBuilder.function] and configured by setting [returnType],
  * adding [parameter]s, and providing an [action] (the callback body).
  */
-class FunctionBuilder(private val name: String) : ExprScope by DefaultExprScope {
+public class FunctionBuilder(private val name: String) : ExprScope by DefaultExprScope {
     /** The function's static return type. Defaults to [ExprType.STRING]. */
-    var returnType: ExprType = ExprType.STRING
+    public var returnType: ExprType = ExprType.STRING
     private val parameters: ArrayList<Pair<String, ExprType>> = ArrayList()
     internal var callback: FunctionCallback = { _, _ -> string("") }
 
     /** Adds a parameter with [name] and expected [type]. */
-    fun parameter(name: String, type: ExprType) {
+    public fun parameter(name: String, type: ExprType) {
         parameters += name to type
     }
 
     /** Sets the function implementation [callback]. */
-    fun action(callback: FunctionCallback) {
+    public fun action(callback: FunctionCallback) {
         this.callback = callback
     }
 
     /** Builds the immutable [Function] instance. */
-    fun build(): Function = Function( // @formatter:off
+    public fun build(): Function = Function( // @formatter:off
         name = name,
         returnType = returnType,
         parameters = parameters,

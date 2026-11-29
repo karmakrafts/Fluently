@@ -22,7 +22,7 @@ package dev.karmakrafts.fluently.util
  * This interface is implemented by entries and attributes so their names can be
  * surfaced in error messages and used for cycle detection during evaluation.
  */
-interface Named {
+public interface Named {
     /**
      * The identifier of this element.
      *
@@ -30,5 +30,5 @@ interface Named {
      * term identifiers in Fluent source; for attributes it is only the attribute
      * name and does not include the owning entry prefix.
      */
-    val name: String
+    public val name: String
 }

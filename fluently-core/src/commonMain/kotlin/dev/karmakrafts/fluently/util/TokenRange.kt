@@ -20,21 +20,22 @@ import org.antlr.v4.kotlinruntime.ParserRuleContext
 import org.antlr.v4.kotlinruntime.Token
 import org.antlr.v4.kotlinruntime.tree.TerminalNode
 
-data class TokenRange(
-    val start: Int, val end: Int
-) {
-    companion object {
-        const val UNDEFINED: Int = -1
-        const val SYNTHETIC: Int = -2
+public data class TokenRange( // @formatter:off
+    public val start: Int,
+    public val end: Int
+) { // @formatter:on
+    public companion object {
+        public const val UNDEFINED: Int = -1
+        public const val SYNTHETIC: Int = -2
 
-        val undefined: TokenRange = TokenRange(UNDEFINED, UNDEFINED)
-        val synthetic: TokenRange = TokenRange(SYNTHETIC, SYNTHETIC)
+        public val undefined: TokenRange = TokenRange(UNDEFINED, UNDEFINED)
+        public val synthetic: TokenRange = TokenRange(SYNTHETIC, SYNTHETIC)
 
-        fun fromToken(token: Token): TokenRange = TokenRange(token.tokenIndex, token.tokenIndex)
+        public fun fromToken(token: Token): TokenRange = TokenRange(token.tokenIndex, token.tokenIndex)
 
-        fun fromTerminalNode(node: TerminalNode): TokenRange = fromToken(node.symbol)
+        public fun fromTerminalNode(node: TerminalNode): TokenRange = fromToken(node.symbol)
 
-        fun fromContext(context: ParserRuleContext): TokenRange {
+        public fun fromContext(context: ParserRuleContext): TokenRange {
             val start = requireNotNull(context.start).tokenIndex
             val end = requireNotNull(context.stop).tokenIndex
             return TokenRange(start, end)
@@ -47,7 +48,7 @@ data class TokenRange(
     inline val isSynthetic: Boolean
         get() = start == SYNTHETIC || end == SYNTHETIC
 
-    fun toSourceRange(tokens: List<Token>): SourceRange {
+    public fun toSourceRange(tokens: List<Token>): SourceRange {
         val startLocation = SourceLocation.fromToken(tokens[start])
         val endLocation = SourceLocation.fromToken(tokens[end])
         return SourceRange(startLocation, endLocation)

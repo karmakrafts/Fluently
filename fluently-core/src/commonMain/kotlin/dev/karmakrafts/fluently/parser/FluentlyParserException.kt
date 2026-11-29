@@ -20,7 +20,7 @@ import dev.karmakrafts.fluently.FluentlyException
 import dev.karmakrafts.fluently.util.TokenRange
 import dev.karmakrafts.fluently.util.TokenRangeProvider
 
-class FluentlyParserException( // @formatter:off
+public class FluentlyParserException( // @formatter:off
     message: String?,
     cause: Throwable? = null,
     override val tokenRange: TokenRange = TokenRange.undefined

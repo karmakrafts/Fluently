@@ -33,7 +33,7 @@ import dev.karmakrafts.fluently.util.TokenRange
  * @property elements Ordered pattern elements that compose the message value.
  * @property attributes Named attributes available on this message; empty if none.
  */
-data class Message(
+public data class Message(
     override val tokenRange: TokenRange,
     override val name: String,
     override val elements: List<PatternElement>,

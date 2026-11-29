@@ -34,7 +34,7 @@ import dev.karmakrafts.fluently.util.TokenRange
  * @property elements Ordered pattern elements that compose the term's value.
  * @property attributes Named attributes available on this term; empty if none.
  */
-data class Term(
+public data class Term(
     override val tokenRange: TokenRange,
     override val name: String,
     override val elements: List<PatternElement>,

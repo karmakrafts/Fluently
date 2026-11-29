@@ -27,9 +27,10 @@ import dev.karmakrafts.fluently.util.TokenRange
  *
  * @property element The nested pattern element to render after the newline.
  */
-data class Block(
-    override val tokenRange: TokenRange, val element: PatternElement
-) : PatternElement {
+public data class Block( // @formatter:off
+    override val tokenRange: TokenRange,
+    public val element: PatternElement
+) : PatternElement { // @formatter:on
     override fun evaluate(context: EvaluationContext): String {
         return "\n${element.evaluate(context)}"
     }

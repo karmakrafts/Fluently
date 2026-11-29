@@ -23,7 +23,7 @@ package dev.karmakrafts.fluently.expr
  * whether an expression is numeric can influence function overloading, validation, or selection
  * logic during parsing and evaluation.
  */
-enum class ExprType {
+public enum class ExprType {
     /** A string value resulting from formatting or concatenation. */
     STRING,
 

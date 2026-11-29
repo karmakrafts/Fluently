@@ -24,8 +24,9 @@ import dev.karmakrafts.fluently.util.TokenRange
  *
  * @property value The literal string content that will be emitted during evaluation.
  */
-data class Text(
-    override val tokenRange: TokenRange, val value: String
-) : PatternElement {
+public data class Text( // @formatter:off
+    override val tokenRange: TokenRange,
+    public val value: String
+) : PatternElement { // @formatter:on
     override fun evaluate(context: EvaluationContext): String = value
 }

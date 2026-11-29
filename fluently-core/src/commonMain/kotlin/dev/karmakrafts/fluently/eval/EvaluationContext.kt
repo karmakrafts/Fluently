@@ -36,11 +36,11 @@ import dev.karmakrafts.fluently.util.Named
  * @property parentStack Internal stack of currently-evaluating parents used for cycle detection.
  */
 @ConsistentCopyVisibility
-data class EvaluationContext @PublishedApi internal constructor(
-    val file: LocalizationFile,
-    val functions: Map<String, Function>,
-    val variables: Map<String, Expr>,
-    val parentStack: ArrayDeque<Named> = ArrayDeque() // Used for multi-level cycle detection
+public data class EvaluationContext @PublishedApi internal constructor(
+    public val file: LocalizationFile,
+    public val functions: Map<String, Function>,
+    public val variables: Map<String, Expr>,
+    public val parentStack: ArrayDeque<Named> = ArrayDeque() // Used for multi-level cycle detection
 ) {
     /**
      * Returns a new context that combines this context with [other].
@@ -51,7 +51,7 @@ data class EvaluationContext @PublishedApi internal constructor(
      * - merges [variables] with [other]'s variables (values from [other] override on key collision),
      * - reuses the same [parentStack] reference for cycle detection.
      */
-    operator fun plus(other: EvaluationContext): EvaluationContext {
+    public operator fun plus(other: EvaluationContext): EvaluationContext {
         return copy( // @formatter:off
             functions = functions + other.functions,
             variables = variables + other.variables
@@ -62,7 +62,7 @@ data class EvaluationContext @PublishedApi internal constructor(
      * Creates a new context with [functions] overlaid on top of the current set.
      * If a function with the same name exists, the provided one takes precedence.
      */
-    fun overlayFunctions(functions: Map<String, Function>): EvaluationContext {
+    public fun overlayFunctions(functions: Map<String, Function>): EvaluationContext {
         return copy(functions = this.functions + functions)
     }
 
@@ -70,12 +70,12 @@ data class EvaluationContext @PublishedApi internal constructor(
      * Creates a new context with [variables] overlaid on top of the current set.
      * If a variable with the same name exists, the provided one takes precedence.
      */
-    fun overlayVariables(variables: Map<String, Expr>): EvaluationContext {
+    public fun overlayVariables(variables: Map<String, Expr>): EvaluationContext {
         return copy(variables = this.variables + variables)
     }
 
     /** Returns a string representing the cycle path when a self-reference is detected. */
-    fun getParentCycle(): String = (parentStack.toList() + parentStack.first()) //
+    public fun getParentCycle(): String = (parentStack.toList() + parentStack.first()) //
         .joinToString(" -> ") { element ->
             when (element) {
                 is Attribute -> "${element.entryName}.${element.name}"
@@ -84,15 +84,15 @@ data class EvaluationContext @PublishedApi internal constructor(
         }
 
     /** True if [element] is currently present in [parentStack]. */
-    fun hasVisitedParent(element: Named): Boolean = element in parentStack
+    public fun hasVisitedParent(element: Named): Boolean = element in parentStack
 
     /** Pushes a new parent element onto the cycle-detection stack. */
-    fun pushParent(element: Named) {
+    public fun pushParent(element: Named) {
         parentStack.addFirst(element)
     }
 
     /** Pops the most recent parent element from the cycle-detection stack. */
-    fun popParent() {
+    public fun popParent() {
         parentStack.removeFirst()
     }
 }

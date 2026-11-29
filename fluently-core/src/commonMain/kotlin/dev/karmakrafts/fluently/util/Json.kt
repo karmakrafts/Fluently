@@ -17,10 +17,8 @@
 package dev.karmakrafts.fluently.util
 
 import dev.karmakrafts.fluently.bundle.defaultValueSerializer
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 
-@OptIn(ExperimentalSerializationApi::class)
 internal val json: Json = Json {
     ignoreUnknownKeys = true
     prettyPrint = true

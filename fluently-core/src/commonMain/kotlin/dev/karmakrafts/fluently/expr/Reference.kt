@@ -31,11 +31,18 @@ import dev.karmakrafts.fluently.util.TokenRange
  * @property name The identifier of the message/term or variable being referenced.
  * @property attributeName The attribute name when [referenceType] is [Type.ATTRIBUTE]; otherwise `null`.
  */
-data class Reference(
-    override val tokenRange: TokenRange, val referenceType: Type, val name: String, val attributeName: String?
-) : Expr {
+public data class Reference( // @formatter:off
+    override val tokenRange: TokenRange,
+    public val referenceType: Type,
+    public val name: String,
+    public val attributeName: String?
+) : Expr { // @formatter:on
     /** The supported kinds of references. */
-    enum class Type { MESSAGE, ATTRIBUTE, VARIABLE }
+    public enum class Type {
+        MESSAGE,
+        ATTRIBUTE,
+        VARIABLE
+    }
 
     override fun getType(context: EvaluationContext): ExprType {
         return ExprType.STRING
@@ -76,7 +83,7 @@ data class Reference(
     }
 }
 
-fun ExprScope.reference(type: Reference.Type, name: String, attributeName: String? = null): Reference = Reference( // @formatter:off
+public fun ExprScope.reference(type: Reference.Type, name: String, attributeName: String? = null): Reference = Reference( // @formatter:off
     tokenRange = TokenRange.synthetic,
     referenceType = type,
     name = name,

@@ -20,13 +20,14 @@ import dev.karmakrafts.fluently.eval.EvaluationContext
 import dev.karmakrafts.fluently.util.TokenRange
 
 /** A string literal expression. */
-data class StringLiteral(
-    override val tokenRange: TokenRange, val value: String
-) : Expr {
+public data class StringLiteral( // @formatter:off
+    override val tokenRange: TokenRange,
+    public val value: String
+) : Expr { // @formatter:on
     override fun getType(context: EvaluationContext): ExprType = ExprType.STRING
     override fun evaluate(context: EvaluationContext): String = value
 }
 
-fun ExprScope.string(value: String): StringLiteral = StringLiteral(
+public fun ExprScope.string(value: String): StringLiteral = StringLiteral(
     tokenRange = TokenRange.synthetic, value = value
 )

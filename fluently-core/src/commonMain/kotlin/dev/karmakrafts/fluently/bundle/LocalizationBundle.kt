@@ -17,9 +17,6 @@
 package dev.karmakrafts.fluently.bundle
 
 import dev.karmakrafts.fluently.LocalizationFile
-import dev.karmakrafts.fluently.bundle.LocalizationBundle.Companion.VERSION
-import dev.karmakrafts.fluently.bundle.LocalizationBundle.Companion.fromJsonString
-import dev.karmakrafts.fluently.bundle.LocalizationBundle.Companion.readJsonFrom
 import dev.karmakrafts.fluently.eval.EvaluationContextSpec
 import dev.karmakrafts.fluently.expr.DefaultExprScope
 import dev.karmakrafts.fluently.util.json
@@ -44,22 +41,22 @@ import org.intellij.lang.annotations.Language
  */
 @ConsistentCopyVisibility
 @Serializable
-data class LocalizationBundle private constructor( // @formatter:off
-    val version: Int = VERSION,
+public data class LocalizationBundle private constructor( // @formatter:off
+    public val version: Int = VERSION,
     @SerialName("default_locale") val defaultLocale: String,
-    val entries: Map<String, BundleEntry> = emptyMap(),
-    val defaults: Map<String, DefaultValue> = emptyMap()
+    public val entries: Map<String, BundleEntry> = emptyMap(),
+    public val defaults: Map<String, DefaultValue> = emptyMap()
 ) { // @formatter:on
-    companion object {
+    public companion object {
         /** Current supported [LocalizationBundle] schema version. */
-        const val VERSION: Int = 1
+        public const val VERSION: Int = 1
 
         /**
          * Parses a JSON [source] string into a [LocalizationBundle] and validates [version].
          * @throws IllegalStateException if the bundle version does not match [VERSION].
          */
         @Throws(FluentlyBundleException::class)
-        fun fromJsonString(@Language("json") source: String): LocalizationBundle =
+        public fun fromJsonString(@Language("json") source: String): LocalizationBundle =
             json.decodeFromString<LocalizationBundle>(source).apply {
                 if (version != VERSION) {
                     throw FluentlyBundleException("Mismatched localization bundle version")
@@ -67,7 +64,7 @@ data class LocalizationBundle private constructor( // @formatter:off
             }
 
         /** Reads UTF‑8 JSON from [source] and delegates to [fromJsonString]. */
-        fun readJsonFrom(source: Source): LocalizationBundle = fromJsonString(source.readString())
+        public fun readJsonFrom(source: Source): LocalizationBundle = fromJsonString(source.readString())
     }
 
     /** The set of locale codes available in this bundle. */
@@ -84,7 +81,7 @@ data class LocalizationBundle private constructor( // @formatter:off
      * @param locale BCP‑47 locale code to look up.
      * @return The display name from the bundle entry, or [locale] if not defined.
      */
-    fun getLocaleName(locale: String): String = entries[locale]?.displayName ?: locale
+    public fun getLocaleName(locale: String): String = entries[locale]?.displayName ?: locale
 
     /**
      * Attempts to find the closest matching locale defined by this bundle
@@ -97,9 +94,9 @@ data class LocalizationBundle private constructor( // @formatter:off
      * @return The locale closest to the requested one based on this
      *  bundle's entries or null if no matching locale could be found.
      */
-    fun findClosestLocale(locale: String): String? {
+    public fun findClosestLocale(locale: String): String? {
         if (entries[locale] != null) return locale // Fast path, we don't need to look at aliases
-        for ((closestLocale, entry) in entries) {
+        for ([closestLocale, entry] in entries) {
             if (locale !in entry.aliases) continue
             return closestLocale
         }
@@ -114,13 +111,13 @@ data class LocalizationBundle private constructor( // @formatter:off
      * @return The closest matching bundle entry for the given locale or null
      *  if no matching entry could be found.
      */
-    fun findClosestEntry(locale: String): BundleEntry? {
+    public fun findClosestEntry(locale: String): BundleEntry? {
         val closestLocale = findClosestLocale(locale) ?: return null
         return entries[closestLocale]
     }
 
     @Throws(FluentlyBundleException::class)
-    fun getClosestEntryOrDefault(locale: String): BundleEntry =
+    public fun getClosestEntryOrDefault(locale: String): BundleEntry =
         findClosestEntry(locale) ?: findClosestEntry(defaultLocale)
         ?: throw FluentlyBundleException("Could not load language $locale")
 
@@ -137,33 +134,33 @@ data class LocalizationBundle private constructor( // @formatter:off
      * @return The parsed localization file ready for message formatting.
      * @throws IllegalStateException If [locale] is not present in [entries].
      */
-    inline fun loadLocale( // @formatter:off
+    public inline fun loadLocale( // @formatter:off
         locale: String,
         resourceProvider: (String) -> Source,
         crossinline globalContextInit: EvaluationContextSpec = {}
     ): LocalizationFile { // @formatter:on
-        val entry = getClosestEntryOrDefault(locale)
-        return resourceProvider(entry.path).use { source ->
+        (val path, val defaults) = getClosestEntryOrDefault(locale)
+        return resourceProvider(path).use { source ->
             LocalizationFile.parse(source) {
                 globalContextInit()
-                variables(defaults.mapValues { (_, default) -> with(DefaultExprScope) { default.asExpr() } })
-                variables(entry.defaults.mapValues { (_, default) -> with(DefaultExprScope) { default.asExpr() } })
+                variables(this@LocalizationBundle.defaults.mapValues { [_, default] -> context(DefaultExprScope) { default.asExpr() } })
+                variables(defaults.mapValues { [_, default] -> context(DefaultExprScope) { default.asExpr() } })
             }
         }
     }
 
     /** Same as [loadLocale] but wires through resource provider suspension */
-    suspend inline fun loadLocaleSuspend(
+    public suspend inline fun loadLocaleSuspend(
         locale: String,
         resourceProvider: suspend (String) -> Source,
         crossinline globalContextInit: EvaluationContextSpec = {}
     ): LocalizationFile {
-        val entry = getClosestEntryOrDefault(locale)
-        return resourceProvider(entry.path).use { source ->
+        (val path, val defaults) = getClosestEntryOrDefault(locale)
+        return resourceProvider(path).use { source ->
             LocalizationFile.parse(source) {
                 globalContextInit()
-                variables(defaults.mapValues { (_, default) -> default.asExpr() })
-                variables(entry.defaults.mapValues { (_, default) -> default.asExpr() })
+                variables(this@LocalizationBundle.defaults.mapValues { [_, default] -> default.asExpr() })
+                variables(defaults.mapValues { [_, default] -> default.asExpr() })
             }
         }
     }
@@ -182,7 +179,7 @@ data class LocalizationBundle private constructor( // @formatter:off
      * @return The parsed localization file for [defaultLocale].
      * @throws IllegalStateException If the [defaultLocale] is not present in [entries].
      */
-    inline fun loadDefaultLocale( // @formatter:off
+    public inline fun loadDefaultLocale( // @formatter:off
         resourceProvider: (String) -> Source,
         crossinline globalContextInit: EvaluationContextSpec = {}
     ): LocalizationFile { // @formatter:on
@@ -190,7 +187,7 @@ data class LocalizationBundle private constructor( // @formatter:off
     }
 
     /** Same as [loadDefaultLocale] but wires through resource provider suspension */
-    suspend inline fun loadDefaultLocaleSuspend( // @formatter:off
+    public suspend inline fun loadDefaultLocaleSuspend( // @formatter:off
         resourceProvider: suspend (String) -> Source,
         crossinline globalContextInit: EvaluationContextSpec = {}
     ): LocalizationFile { // @formatter:on
@@ -198,8 +195,8 @@ data class LocalizationBundle private constructor( // @formatter:off
     }
 
     /** Serializes this bundle to a compact JSON string. */
-    fun toJsonString(): String = json.encodeToString(this)
+    public fun toJsonString(): String = json.encodeToString(this)
 
     /** Writes the JSON representation of this bundle to the given [sink]. */
-    fun writeJsonTo(sink: Sink) = sink.writeString(toJsonString())
+    public fun writeJsonTo(sink: Sink): Unit = sink.writeString(toJsonString())
 }

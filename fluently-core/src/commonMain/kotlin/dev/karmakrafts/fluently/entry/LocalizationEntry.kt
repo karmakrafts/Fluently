@@ -34,17 +34,17 @@ import dev.karmakrafts.fluently.util.Named
  * The interface extends [Evaluable] and [Named] so entries can be formatted and participate in
  * cycle detection during evaluation.
  */
-sealed interface LocalizationEntry : Element, Named {
+public sealed interface LocalizationEntry : Element, Named {
     /** The identifier of this entry (message or term). */
     override val name: String
 
     /**
      * The ordered pattern elements that produce the entry's value when evaluated.
      */
-    val elements: List<PatternElement>
+    public val elements: List<PatternElement>
 
     /** A map of attribute name to attribute for this entry; empty if none. */
-    val attributes: Map<String, Attribute>
+    public val attributes: Map<String, Attribute>
 
     /**
      * Formats the entry by evaluating and concatenating all [elements] under the given [context].

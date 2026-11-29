@@ -22,12 +22,12 @@ package dev.karmakrafts.fluently.eval
  * This is the common contract for messages, terms, attributes, and expression nodes. Implementations
  * should be pure with respect to the provided [EvaluationContext] and not rely on global state.
  */
-interface Evaluable {
+public interface Evaluable {
     /**
      * Formats this element to a string using the provided [context].
      *
      * @param context The evaluation context providing access to the current file, variables and functions.
      * @return The formatted string result.
      */
-    fun evaluate(context: EvaluationContext): String
+    public fun evaluate(context: EvaluationContext): String
 }

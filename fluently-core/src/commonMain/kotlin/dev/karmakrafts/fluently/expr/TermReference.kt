@@ -28,11 +28,11 @@ import dev.karmakrafts.fluently.util.TokenRange
  * parameterized with a map of argument expressions that are evaluated and
  * provided to the referenced term (or attribute) during evaluation.
  */
-data class TermReference( // @formatter:off
+public data class TermReference( // @formatter:off
     override val tokenRange: TokenRange,
-    val entryName: String,
-    val attribName: String?,
-    val arguments: Map<String, Expr>
+    public val entryName: String,
+    public val attribName: String?,
+    public val arguments: Map<String, Expr>
 ) : Expr { // @formatter:on
     inline val isParametrized: Boolean
         get() = arguments.isNotEmpty()
@@ -71,7 +71,7 @@ data class TermReference( // @formatter:off
     }
 }
 
-fun ExprScope.termReference(
+public fun ExprScope.termReference(
     entryName: String, attribName: String? = null, arguments: Map<String, Expr> = emptyMap()
 ): TermReference = TermReference(
     tokenRange = TokenRange.synthetic, entryName = entryName, attribName = attribName, arguments = arguments

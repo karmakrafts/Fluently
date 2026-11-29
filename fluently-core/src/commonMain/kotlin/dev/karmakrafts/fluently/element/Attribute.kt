@@ -32,11 +32,11 @@ import dev.karmakrafts.fluently.util.TokenRange
  * @property name The attribute identifier as referenced in source and APIs.
  * @property elements Ordered pattern elements that compose the attribute's value.
  */
-data class Attribute( // @formatter:off
+public data class Attribute( // @formatter:off
     override val tokenRange: TokenRange,
-    val entryName: String,
+    public val entryName: String,
     override val name: String,
-    val elements: List<PatternElement>
+    public val elements: List<PatternElement>
 ) : Element, Named { // @formatter:on
     /**
      * Evaluates this attribute under [context] with cycle-detection bookkeeping.

@@ -35,7 +35,7 @@ import kotlinx.io.buffered
  *
  * @throws NullPointerException if [path] doesn't exist within the classpath.
  */
-fun LocalizationFile.Companion.parseResource( // @formatter:off
+public fun LocalizationFile.Companion.parseResource( // @formatter:off
     path: String,
     globalContextInit: EvaluationContextBuilder.() -> Unit = {}
 ): LocalizationFile { // @formatter:on

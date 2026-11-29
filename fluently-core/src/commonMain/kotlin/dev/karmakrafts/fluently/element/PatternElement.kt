@@ -25,4 +25,4 @@ import dev.karmakrafts.fluently.eval.Evaluable
  * the value of messages, terms, and attributes. The evaluation contract is inherited
  * from [Evaluable] and must be pure with respect to the provided evaluation context.
  */
-interface PatternElement : Element
+public interface PatternElement : Element

@@ -26,7 +26,7 @@ import dev.karmakrafts.fluently.eval.EvaluationContext
  * and can be evaluated through [PatternElement.evaluate]. Some higher-level nodes produced by parsing
  * may not be directly evaluable or typable until they are lowered (see [TermReference] for example).
  */
-sealed interface Expr : PatternElement {
+public sealed interface Expr : PatternElement {
     /**
      * Returns the static type of this expression under the provided [context].
      *
@@ -37,5 +37,5 @@ sealed interface Expr : PatternElement {
      * @return The inferred or declared [ExprType] of this expression.
      * @throws IllegalStateException If the expression cannot be typed prior to lowering.
      */
-    fun getType(context: EvaluationContext): ExprType
+    public fun getType(context: EvaluationContext): ExprType
 }

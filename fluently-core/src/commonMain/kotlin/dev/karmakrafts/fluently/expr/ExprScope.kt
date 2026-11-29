@@ -16,6 +16,6 @@
 
 package dev.karmakrafts.fluently.expr
 
-interface ExprScope
+public interface ExprScope
 
-object DefaultExprScope : ExprScope
+public object DefaultExprScope : ExprScope
