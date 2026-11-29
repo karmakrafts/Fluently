@@ -174,6 +174,7 @@ argumentList:
     argument
     (COMMA
     argument)*
+    COMMA?
     ;
 
 argument:

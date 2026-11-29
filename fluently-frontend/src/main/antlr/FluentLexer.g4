@@ -29,10 +29,11 @@ lexer grammar FluentLexer;
 // ---------- Custom functions for contextful tokenization
 @members {
     public fun isTabOrSpace(code: Int): Boolean = code == ' '.code || code == '\t'.code
-    public fun isContinuation(): Boolean = !isTabOrSpace(_input.LA(2))
+    public fun lineEndOffset(): Int = if(_input.LA(1) == '\r'.code && _input.LA(2) == '\n'.code) 3 else 2
+    public fun isContinuation(): Boolean = !isTabOrSpace(_input.LA(lineEndOffset()))
 
     public fun nextAfterWhitespace(): Int {
-        var laIndex = 2 // Start at char that follows after current match target
+        var laIndex = lineEndOffset() // Start at char that follows after the line ending
         var code = _input.LA(laIndex)
         while(isTabOrSpace(code)) {
             code = _input.LA(++laIndex)
@@ -51,10 +52,11 @@ lexer grammar FluentLexer;
 
 // ---------- Default mode for handling root entries in the file
 
-COMMENT: ('# ' | '## ' | '### ') ~[\r\n]*;
+COMMENT: ('###' | '##' | '#') (' ' ~[\r\n]*)?;
 WS: [\u0020\u0009] -> channel(HIDDEN); // Default mode doesn't care about whitespace
 NL: ('\n' | ('\r' '\n'?));
 ARROW: '->';
+NESTED_L_BRACE: '{' -> pushMode(DEFAULT_MODE), type(L_BRACE);
 R_BRACE: '}' -> popMode;
 L_BRACK: '[';
 R_BRACK: ']' -> pushMode(M_VALUE);
@@ -84,6 +86,7 @@ M_VALUE_END: // When the next char is neither ' ', '\t' or '.', we match NL to e
 L_BRACE: '{' -> pushMode(DEFAULT_MODE);
 BLANK_INLINE: WS+;
 M_VALUE_NL: NL -> type(NL);
+M_VALUE_ERROR: '}' -> type(ERROR);
 TEXT_CHAR: .;
 
 // ---------- String mode interprects escape codes and characters that usually have a special meaning
@@ -94,4 +97,4 @@ fragment HEX_DIGIT: [a-fA-F0-9];
 M_STRING_END: QUOTE -> popMode, type(QUOTE);
 UNICODE_CHAR: '\\' (('u' HEX_DIGIT HEX_DIGIT HEX_DIGIT HEX_DIGIT) | ('U' HEX_DIGIT HEX_DIGIT HEX_DIGIT HEX_DIGIT HEX_DIGIT HEX_DIGIT));
 ESCAPED_CHAR: '\\' [nrt"\\];
-STRING_TEXT: ~('"' | '\\')+;
+STRING_TEXT: ~('"' | '\\' | '\r' | '\n')+;
