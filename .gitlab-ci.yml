@@ -118,7 +118,9 @@ test:android:arm64:
     when: always
     reports:
       junit:
+        - fluently-frontend/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
         - fluently-core/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
+        - fluently-reactive/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -130,16 +132,23 @@ test:linux:amd64:
     - *if-merge-request
     - *if-main
   script:
-    - ./gradlew clean linuxX64Test linuxArm64TestBinaries jvmTest --stacktrace
+    - ./gradlew clean linuxX64Test jvmTest 
+      fluently-frontend:linuxArm64TestBinaries 
+      fluently-core:linuxArm64TestBinaries 
+      fluently-reactive:linuxArm64TestBinaries --stacktrace
   artifacts:
     name: "fluently-tests-$CI_COMMIT_REF_SLUG"
     when: always
     paths:
+      - fluently-frontend/build/bin/linuxArm64/debugTest/test.kexe
       - fluently-core/build/bin/linuxArm64/debugTest/test.kexe
+      - fluently-reactive/build/bin/linuxArm64/debugTest/test.kexe
     expire_in: 1 days
     reports:
       junit:
+        - fluently-frontend/build/test-results/**/TEST-*.xml
         - fluently-core/build/test-results/**/TEST-*.xml
+        - fluently-reactive/build/test-results/**/TEST-*.xml
   tags:
     - linux
     - shell
@@ -156,13 +165,20 @@ test:linux:arm64:
     - *if-merge-request
     - *if-main
   script:
+    - chmod +x fluently-frontend/build/bin/linuxArm64/debugTest/test.kexe
     - chmod +x fluently-core/build/bin/linuxArm64/debugTest/test.kexe
-    - ./gradlew fluently-core:linuxArm64StandaloneTest jvmTest --stacktrace
+    - chmod +x fluently-reactive/build/bin/linuxArm64/debugTest/test.kexe
+    - ./gradlew jvmTest 
+      fluently-frontend:linuxArm64StandaloneTest
+      fluently-core:linuxArm64StandaloneTest
+      fluently-reactive:linuxArm64StandaloneTest --stacktrace
   artifacts:
     when: always
     reports:
       junit:
+        - fluently-frontend/build/test-results/**/TEST-*.xml
         - fluently-core/build/test-results/**/TEST-*.xml
+        - fluently-reactive/build/test-results/**/TEST-*.xml
   tags:
     - linux
     - docker
@@ -180,7 +196,9 @@ test:macos:arm64:
     when: always
     reports:
       junit:
+        - fluently-frontend/build/test-results/**/TEST-*.xml
         - fluently-core/build/test-results/**/TEST-*.xml
+        - fluently-reactive/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -197,7 +215,9 @@ test:ios:arm64:
     when: always
     reports:
       junit:
+        - fluently-frontend/build/test-results/**/TEST-*.xml
         - fluently-core/build/test-results/**/TEST-*.xml
+        - fluently-reactive/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -214,7 +234,9 @@ test:tvos:arm64:
     when: always
     reports:
       junit:
+        - fluently-frontend/build/test-results/**/TEST-*.xml
         - fluently-core/build/test-results/**/TEST-*.xml
+        - fluently-reactive/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -231,7 +253,9 @@ test:watchos:arm64:
     when: always
     reports:
       junit:
+        - fluently-frontend/build/test-results/**/TEST-*.xml
         - fluently-core/build/test-results/**/TEST-*.xml
+        - fluently-reactive/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -248,7 +272,9 @@ test:windows:amd64:
     when: always
     reports:
       junit:
+        - fluently-frontend/build/test-results/**/TEST-*.xml
         - fluently-core/build/test-results/**/TEST-*.xml
+        - fluently-reactive/build/test-results/**/TEST-*.xml
   tags:
     - windows
     - amd64
@@ -265,7 +291,9 @@ test:js:browser:
     when: always
     reports:
       junit:
+        - fluently-frontend/build/test-results/**/TEST-*.xml
         - fluently-core/build/test-results/**/TEST-*.xml
+        - fluently-reactive/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -282,7 +310,9 @@ test:wasm:browser:
     when: always
     reports:
       junit:
+        - fluently-frontend/build/test-results/**/TEST-*.xml
         - fluently-core/build/test-results/**/TEST-*.xml
+        - fluently-reactive/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -299,7 +329,9 @@ test:js:node:
     when: always
     reports:
       junit:
+        - fluently-frontend/build/test-results/**/TEST-*.xml
         - fluently-core/build/test-results/**/TEST-*.xml
+        - fluently-reactive/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -316,7 +348,9 @@ test:wasm:node:
     when: always
     reports:
       junit:
+        - fluently-frontend/build/test-results/**/TEST-*.xml
         - fluently-core/build/test-results/**/TEST-*.xml
+        - fluently-reactive/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -333,7 +367,9 @@ test:wasi:wasmtime:
     when: always
     reports:
       junit:
+        - fluently-frontend/build/test-results/**/TEST-*.xml
         - fluently-core/build/test-results/**/TEST-*.xml
+        - fluently-reactive/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
