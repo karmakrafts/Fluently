@@ -52,6 +52,7 @@ configureDokka {
     withKotlin()
     withKotlinxIo()
     withKotlinxSerialization()
+    dependsOn(projects.fluentlyFrontend)
 }
 
 kotlin {
