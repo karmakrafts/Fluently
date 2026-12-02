@@ -1,20 +1,18 @@
 [versions]
 
 java = "17"
-
 androidGradle = "9.5.3" # https://developer.android.com/reference/tools/gradle-api
 
 fluently = "1.4.0"
-kotlin = "2.5.0-RC2"
+kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0" # https://github.com/Kotlin/kotlinx.coroutines/releases
 kotlinx-io = "0.9.3" # https://github.com/Kotlin/kotlinx-io/releases
 kotlinx-serialization = "1.13.0" # https://github.com/Kotlin/kotlinx.serialization/releases
 dokka = "2.3.0" # https://github.com/Kotlin/dokka/releases
-karmaConventions = "1.23.0.329-SNAPSHOT" # https://github.com/karmakrafts/karma-conventions/tags
+karmaConventions = "1.23.0" # https://github.com/karmakrafts/karma-conventions/tags
 antlrKotlin = "1.0.14" # https://search.maven.org/artifact/com.strumenta/antlr-kotlin-runtime
 annotations = "26.1.0" # https://github.com/JetBrains/java-annotations/releases
-kotest = "6.2.7"
-kotlinPoet = "2.4.0" # https://github.com/square/kotlinpoet/releases
+kotest = "6.2.7" # https://github.com/kotest/kotest/releases
 
 [libraries]
 
@@ -27,7 +25,6 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 antlrKotlin-runtime = { module = "com.strumenta:antlr-kotlin-runtime", version.ref = "antlrKotlin" }
 annotations = { module = "org.jetbrains:annotations", version.ref = "annotations" }
 kotest-assertions = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
-kotlinPoet = { module = "com.squareup:kotlinpoet", version.ref = "kotlinPoet" }
 
 [plugins]
 
