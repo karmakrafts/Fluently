@@ -5,3 +5,5 @@ vulnerabilities:
     statement: Only affects local dev tools
   - id: CVE-2026-84939
     statement: Only affects local dev tools
+  - id: CVE-2026-137199
+    statement: Only affects local dev tools
